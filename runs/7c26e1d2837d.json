@@ -1,0 +1,63 @@
+{
+  "id": "7c26e1d2837d",
+  "by": "sigmaSd",
+  "issue": 9,
+  "v": 1,
+  "test": 1,
+  "app": "0.1.22",
+  "at": "2026-12-21",
+  "model": {
+    "file": "Qwen3.5-4B-Q4_K_M.gguf",
+    "size": 2740937888,
+    "hash": "38b754696b3f3b0c",
+    "repo": "unsloth/Qwen3.5-4B-GGUF",
+    "title": "Qwen3.5-4B",
+    "quant": "Q4_K_M",
+    "arch": "qwen35"
+  },
+  "loras": [],
+  "vision": true,
+  "flags": {
+    "-c": "32768",
+    "--spec-type": "ngram-mod"
+  },
+  "env": {},
+  "leftOut": [],
+  "context": 32768,
+  "build": {
+    "number": 13526,
+    "commit": "d2413cefa",
+    "backend": "Vulkan"
+  },
+  "computer": {
+    "cards": [
+      {
+        "name": "AMD Radeon 760M Graphics (RADV PHOENIX)",
+        "mib": 15810
+      }
+    ],
+    "cpu": "AMD Ryzen 5 8600G w/ Radeon 760M Graphics",
+    "ramGB": 30,
+    "os": "Linux 7.3 x64"
+  },
+  "memory": {
+    "card": 4977,
+    "host": 580
+  },
+  "results": {
+    "read": {
+      "tokens": 5534,
+      "tps": 391.8
+    },
+    "write": {
+      "tokens": 512,
+      "tps": 16.5,
+      "kept": 27
+    },
+    "edit": {
+      "tokens": 1068,
+      "tps": 131.4,
+      "kept": 88
+    }
+  }
+}
