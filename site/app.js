@@ -56,7 +56,7 @@ function measured(r, odd) {
     `${r.computer.cards.map((c) => c.name).join(" + ") || "no card"} · ${r.computer.cpu}, ${r.computer.ramGB} GB · ${r.computer.os} · `,
     // a build whose commit is on no known repository has nowhere to link to
     r.build.repo && r.build.commit
-      ? link(`https://github.com/${r.build.repo}/commit/${r.build.commit}`, `build ${r.build.number}`)
+      ? link(`https://github.com/${r.build.repo}/commit/${r.build.commit}`, `build ${r.build.number} (${r.build.commit.slice(0, 9)})`)
       : `build ${r.build.number || "unknown"}`,
     " · ",
     link(`https://github.com/sigmaSd/llamatop-runs/issues/${r.issue}`, `#${r.issue}`),
