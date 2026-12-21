@@ -5,6 +5,8 @@
 
 **[Search them](https://sigmasd.github.io/llamatop-runs/)**
 
+![The site: four setups on an RX 7600 XT, fastest first, one open](docs/site.jpg)
+
 ## What it does
 
 - **Whole setups**: the quant, the drafter, the flags and the llama.cpp build, not only a speed.
