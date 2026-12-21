@@ -1,0 +1,62 @@
+{
+  "id": "2aeaa794a768",
+  "by": "sigmaSd",
+  "issue": 3,
+  "v": 1,
+  "test": 1,
+  "app": "0.1.21",
+  "at": "2026-12-21",
+  "model": {
+    "file": "Qwen3.5-9B-Q4_K_M.gguf",
+    "size": 5680522464,
+    "hash": "320962d8bdc09250",
+    "repo": "unsloth/Qwen3.5-9B-GGUF",
+    "title": "Qwen3.5-9B",
+    "quant": "Q4_K_M",
+    "arch": "qwen35"
+  },
+  "loras": [],
+  "vision": true,
+  "flags": {
+    "-c": "50000"
+  },
+  "env": {},
+  "leftOut": [],
+  "context": 50000,
+  "build": {
+    "number": 13526,
+    "commit": "d2413cefa",
+    "backend": "Vulkan"
+  },
+  "computer": {
+    "cards": [
+      {
+        "name": "AMD Radeon RX 7600 XT (RADV NAVI33)",
+        "mib": 16368
+      }
+    ],
+    "cpu": "AMD Ryzen 5 8600G w/ Radeon 760M Graphics",
+    "ramGB": 30,
+    "os": "Linux 7.3 x64"
+  },
+  "memory": {
+    "card": 7927,
+    "host": 660
+  },
+  "results": {
+    "read": {
+      "tokens": 5534,
+      "tps": 931
+    },
+    "write": {
+      "tokens": 512,
+      "tps": 41.3,
+      "kept": null
+    },
+    "edit": {
+      "tokens": 990,
+      "tps": 42.6,
+      "kept": null
+    }
+  }
+}
