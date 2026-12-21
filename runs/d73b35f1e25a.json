@@ -1,0 +1,80 @@
+{
+  "id": "d73b35f1e25a",
+  "by": "sigmaSd",
+  "issue": 7,
+  "v": 1,
+  "test": 1,
+  "app": "0.1.21",
+  "at": "2026-12-21",
+  "model": {
+    "file": "Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+    "size": 27058172384,
+    "hash": "0c75ad5a60ca42bb",
+    "repo": "ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF",
+    "title": "Qwen4 35B A3B GSQ-RCO",
+    "quant": "IQ3_XXS",
+    "arch": "qwen4exp"
+  },
+  "loras": [],
+  "vision": true,
+  "flags": {
+    "-c": "32768",
+    "-ngl": "99",
+    "--fit": "off",
+    "-ctk": "q8_0",
+    "-ctv": "q8_0",
+    "--load-mode": "none",
+    "--spec-draft-n-max": "3",
+    "--spec-draft-sampling": "probabilistic",
+    "-b": "2048",
+    "-ub": "512",
+    "-np": "1",
+    "--spec-type": "draft-mtp,ngram-mod",
+    "-ctkd": "q8_0",
+    "-ctvd": "q8_0"
+  },
+  "env": {
+    "LLAMA_MTP_DRAFT_N": "32768",
+    "GGML_VK_RM_STDQ": "2",
+    "GGML_VK_RM_KQ": "4"
+  },
+  "leftOut": [],
+  "context": 32768,
+  "build": {
+    "number": 13563,
+    "commit": "bcbf3053b",
+    "backend": "Vulkan",
+    "repo": "sigmaSd/llama.cpp"
+  },
+  "computer": {
+    "cards": [
+      {
+        "name": "AMD Radeon RX 7600 XT (RADV NAVI33)",
+        "mib": 16368
+      }
+    ],
+    "cpu": "AMD Ryzen 5 8600G w/ Radeon 760M Graphics",
+    "ramGB": 30,
+    "os": "Linux 7.3 x64"
+  },
+  "memory": {
+    "card": 15723,
+    "host": 12014
+  },
+  "results": {
+    "read": {
+      "tokens": 5545,
+      "tps": 803.5
+    },
+    "write": {
+      "tokens": 512,
+      "tps": 77.9,
+      "kept": 52
+    },
+    "edit": {
+      "tokens": 999,
+      "tps": 167.1,
+      "kept": 83
+    }
+  }
+}
