@@ -101,7 +101,7 @@ function details(g) {
       row("Context", `${r.context.toLocaleString("en-US")} tokens`),
       row("Memory", `${gb(r.memory.card)} on the card, ${gb(r.memory.host)} in the computer's`),
       r.vision ? row("Pictures", "yes, its vision model was loaded too") : [],
-      row("llama.cpp", `${r.build.backend}${r.build.repo ? ", " : ""}`, r.build.repo ? link(`https://github.com/${r.build.repo}`, r.build.repo) : ", a build of their own"),
+      row("llama.cpp", `${r.build.backend}${r.build.repo ? ", " : ""}`, r.build.repo ? link(`https://github.com/${r.build.repo}`, r.build.repo) : ", from an unknown source"),
       r.leftOut.length ? row("Not shared", `${r.leftOut.join(", ")}: without it, the speed may differ`) : [],
     ),
     h("h3", {}, g.people > 1 ? `Measured by ${g.people} people` : "Measured by"),

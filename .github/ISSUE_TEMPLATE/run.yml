@@ -10,7 +10,7 @@ body:
       value: |
         Press **Create** and a bot checks the run and adds it to [the site](https://sigmasd.github.io/llamatop-runs/), under your GitHub name. It's public, and free for anyone to use (CC0).
 
-        Not coming from llamatop? Open a run there, **Measure**, then **Share…**.
+        Not coming from llamatop? Open a run there, **Measure**, then **Share**.
   - type: textarea
     id: record
     attributes:
