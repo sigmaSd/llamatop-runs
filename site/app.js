@@ -100,6 +100,7 @@ function details(g) {
       r.loras.map((l) => row("LoRA", ...hub(l))),
       row("Context", `${r.context.toLocaleString("en-US")} tokens`),
       row("Memory", `${gb(r.memory.card)} on the card, ${gb(r.memory.host)} in the computer's`),
+      r.vision ? row("Pictures", "yes, its vision model was loaded too") : [],
       row("llama.cpp", `${r.build.backend}${r.build.repo ? ", " : ""}`, r.build.repo ? link(`https://github.com/${r.build.repo}`, r.build.repo) : ", a build of their own"),
       r.leftOut.length ? row("Not shared", `${r.leftOut.join(", ")}: without it, the speed may differ`) : [],
     ),
@@ -116,6 +117,7 @@ function line(g) {
     r.flags["--spec-type"]?.includes("draft-mtp") ? "MTP" : "",
     r.flags["--spec-type"]?.includes("ngram") ? "repeats" : "",
     r.loras.length ? "LoRA" : "",
+    r.vision ? "vision" : "",
   ].filter(Boolean);
   return h(
     "li",

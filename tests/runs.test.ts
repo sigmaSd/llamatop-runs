@@ -19,6 +19,7 @@ export const RECORD: SharedRun = {
     arch: "muse",
   },
   loras: [],
+  vision: false,
   flags: { "-c": "32768", "-ts": "3,1" },
   env: {},
   leftOut: [],

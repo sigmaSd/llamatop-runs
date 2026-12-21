@@ -34,6 +34,8 @@ export interface SharedRun {
   model: SharedFile & { title: string; quant: string; arch: string };
   draft?: SharedFile;
   loras: SharedFile[];
+  /** Its vision model was loaded too, so it reads pictures (in `memory` unless it was put on another card). */
+  vision: boolean;
   /** Tuning flags by name (FLAGS), "" for one that takes no value. */
   flags: Record<string, string>;
   /** Backend switches (ENV). */
@@ -137,6 +139,7 @@ export function checkRecord(input: unknown): SharedRun {
     "model",
     "draft",
     "loras",
+    "vision",
     "flags",
     "env",
     "leftOut",
@@ -156,6 +159,8 @@ export function checkRecord(input: unknown): SharedRun {
   const loras = list(top.loras, "loras", 8).map((l, i) =>
     file(object(l, `loras ${i + 1}`, FILE), `loras ${i + 1}`),
   );
+
+  if (typeof top.vision !== "boolean") throw new Error("vision: true or false");
 
   const flags: Record<string, string> = {};
   for (const [name, value] of Object.entries(object(top.flags, "flags"))) {
@@ -206,6 +211,7 @@ export function checkRecord(input: unknown): SharedRun {
     },
     ...(top.draft === undefined ? {} : { draft: file(object(top.draft, "draft", FILE), "draft") }),
     loras,
+    vision: top.vision,
     flags,
     env,
     leftOut,
