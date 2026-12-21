@@ -100,7 +100,12 @@ function details(g) {
       r.loras.map((l) => row("LoRA", ...hub(l))),
       row("Context", `${r.context.toLocaleString("en-US")} tokens`),
       row("Memory", `${gb(r.memory.card)} on the card, ${gb(r.memory.host)} in the computer's`),
-      r.vision ? row("Pictures", "yes, its vision model was loaded too") : [],
+      r.vision ? row(
+            "Pictures",
+            r.vision === "other card"
+              ? "yes, its vision model on another card (llamatop picks one here, or -mmdev)"
+              : "yes, its vision model was loaded too",
+          ) : [],
       row("llama.cpp", `${r.build.backend}${r.build.repo ? ", " : ""}`, r.build.repo ? link(`https://github.com/${r.build.repo}`, r.build.repo) : ", from an unknown source"),
       r.leftOut.length ? row("Not shared", `${r.leftOut.join(", ")}: without it, the speed may differ`) : [],
     ),

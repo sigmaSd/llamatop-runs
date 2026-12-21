@@ -21,7 +21,7 @@
     "hash": "eeb64111bf169360"
   },
   "loras": [],
-  "vision": true,
+  "vision": "other card",
   "flags": {
     "-c": "32768",
     "-ngl": "99",
@@ -39,9 +39,7 @@
     "-ctvd": "q8_0"
   },
   "env": {},
-  "leftOut": [
-    "-mmdev"
-  ],
+  "leftOut": [],
   "context": 32768,
   "build": {
     "number": 13563,
