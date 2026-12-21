@@ -117,7 +117,11 @@ function details(g) {
 function line(g) {
   const r = g.run;
   const mine = g.runs.some((x) => x.id === open);
+  // what tells two lines of the same model apart
+  const kv = r.flags["-ctk"];
   const extras = [
+    `${Math.round(r.context / 1024)}k context`,
+    kv && kv !== "f16" ? `${kv} cache` : "",
     r.draft ? "drafter" : "",
     r.flags["--spec-type"]?.includes("draft-mtp") ? "MTP" : "",
     r.flags["--spec-type"]?.includes("ngram") ? "repeats" : "",
