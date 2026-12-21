@@ -1,0 +1,21 @@
+# What llamatop's "Share…" opens, filled in (its src/share.ts sendUrl names this file and the field "record").
+# The label is what starts .github/workflows/submit.yml.
+name: Share a run
+description: A run measured with llamatop's speed test. llamatop fills this in for you.
+title: "Run: "
+labels: ["run"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Press **Create** and a bot checks the run and adds it to [the site](https://sigmasd.github.io/llamatop-runs/), under your GitHub name. It's public, and free for anyone to use (CC0).
+
+        Not coming from llamatop? Open a run there, **Measure**, then **Share…**.
+  - type: textarea
+    id: record
+    attributes:
+      label: Record
+      description: As llamatop wrote it. If the box is empty, paste it here (llamatop copied it).
+      render: json
+    validations:
+      required: true

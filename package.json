@@ -1,0 +1,14 @@
+{
+  "name": "llamatop-runs",
+  "private": true,
+  "description": "llama.cpp runs people measured with llamatop: the settings, the card, the speed",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.ts",
+    "build": "node tools/build.ts"
+  },
+  "engines": {
+    "node": ">=24.11"
+  }
+}

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <title>llamatop runs: llama.cpp settings, measured on people's cards</title>
+    <meta
+      name="description"
+      content="Find the llama.cpp settings that run a model fastest on your graphics card: whole setups, drafter included, measured with the same test."
+    />
+    <link rel="icon" href="icon.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="app.js"></script>
+    <meta property="og:title" content="llamatop runs" />
+    <meta property="og:description" content="llama.cpp settings, measured on people's own cards with the same test." />
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="./"><img src="icon.svg" alt="" width="28" height="28" />llamatop runs</a>
+      <nav>
+        <a href="https://sigmasd.github.io/llamatop/">Get llamatop</a>
+        <a href="https://github.com/sigmaSd/llamatop-runs">GitHub</a>
+      </nav>
+    </header>
+    <main>
+      <h1>What runs well on your card?</h1>
+      <p class="lead">
+        llama.cpp setups people measured with llamatop, all with the same test. Open one to see its settings, or to use
+        them.
+      </p>
+      <form id="search" role="search">
+        <label class="wide"
+          >Search<input id="q" type="search" placeholder="muse, qwen q4, ngram-mod…" autocomplete="off"
+        /></label>
+        <label
+          >Card<select id="card">
+            <option value="">Any</option>
+          </select></label
+        >
+        <label
+          >Fits in<select id="memory">
+            <option value="">Any memory</option>
+            <option value="6">6 GB</option>
+            <option value="8">8 GB</option>
+            <option value="12">12 GB</option>
+            <option value="16">16 GB</option>
+            <option value="24">24 GB</option>
+            <option value="32">32 GB</option>
+            <option value="48">48 GB</option>
+          </select></label
+        >
+        <label
+          >Fastest at<select id="sort">
+            <option value="write">Writing an answer</option>
+            <option value="edit">Rewriting a file</option>
+            <option value="read">Reading a prompt</option>
+            <option value="new">Newest first</option>
+          </select></label
+        >
+      </form>
+      <p id="count" role="status">Reading the runs…</p>
+      <ul id="list"></ul>
+      <noscript><p>The list needs JavaScript. The runs themselves are files on GitHub.</p></noscript>
+      <section>
+        <h2>Add yours</h2>
+        <p>
+          In llamatop, open a run, press <b>Measure</b>, then <b>Share</b>. You see exactly what's sent, and a GitHub
+          form sends it.
+        </p>
+        <h2>The test</h2>
+        <p>
+          It reads a file of about 5,000 tokens of code and explains it (<b>reads</b>, <b>writes</b>), then writes a
+          77-line file back with a small change (<b>rewrites</b>, where guessing from repeats helps). The
+          same sampling for everyone, the least thinking the model allows, each part twice. It measures speed, not how good the answers are: a
+          smaller quant can be faster and worse.
+        </p>
+      </section>
+    </main>
+  </body>
+</html>

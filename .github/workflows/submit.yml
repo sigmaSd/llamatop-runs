@@ -1,0 +1,40 @@
+# Someone shared a run (an issue made with the "Share a run" form): checked, added to runs/, the issue answered and
+# closed, and the site published again. What's wrong with it is said in a comment; editing the issue tries again.
+#
+# The issue is written by a stranger: its text only ever reaches tools/submit.ts, as data, from the event's file. Nothing
+# of it is put in a command here.
+name: Shared run
+on:
+  issues:
+    types: [opened, edited]
+permissions:
+  contents: read
+jobs:
+  add:
+    if: github.event.issue.state == 'open' && contains(github.event.issue.labels.*.name, 'run')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      issues: write
+    outputs:
+      added: ${{ steps.submit.outputs.added }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - id: submit
+        run: node tools/submit.ts
+        env:
+          GH_TOKEN: ${{ github.token }}
+  site:
+    needs: add
+    if: needs.add.outputs.added == 'true'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml
