@@ -164,6 +164,9 @@ function extrasOf(r) {
   ].filter(Boolean);
 }
 
+/** Its engine's colour: the bars', and the dot's beside the engine's name. */
+const colorOf = (r) => `c${colors.get(engineOf(r)) ?? 0}`;
+
 /** What's said of a line whose figures may be off. */
 const doubt = (g) =>
   g.trust === "busy"
@@ -188,7 +191,7 @@ const PARTS = [
 /** One speed as a bar, `most` being the longest one of its model. The width is set by script: the page allows no inline
  * styles. */
 function bar(g, part, what, most) {
-  const fill = h("i", { class: `c${colors.get(engineOf(g.run)) ?? 0}${g.trust === "busy" ? " unsure" : ""}` });
+  const fill = h("i", { class: colorOf(g.run) });
   fill.style.width = `${(g[part] / most) * 100}%`;
   return h(
     "span",
@@ -227,7 +230,9 @@ function model(m) {
               h(
                 "small",
                 {},
-                `${r.build.repo ?? "Unknown source"} `,
+                h("i", { class: `dot ${colorOf(r)}` }),
+                h("span", { class: "engine" }, r.build.repo ?? "Unknown source"),
+                " ",
                 build(r),
                 others ? ` and ${others} other ${others > 1 ? "builds" : "build"}` : "",
                 ` · ${r.build.runtime ?? r.build.backend}`,
@@ -242,13 +247,6 @@ function model(m) {
       }),
     ]),
   );
-}
-
-function legend(list) {
-  const used = [...new Set(list.map((g) => engineOf(g.run)))].sort(
-    (a, b) => (colors.get(a) || 9) - (colors.get(b) || 9),
-  );
-  return used.map((e) => h("li", {}, h("i", { class: `c${colors.get(e) ?? 0}` }), e));
 }
 
 function line(g) {
@@ -290,7 +288,6 @@ function show() {
       ? "Nothing measured like that yet. Fewer words, or another card?"
       : "No runs yet.";
   if (older.has(open)) $("count").textContent = `The run you opened was measured with an older test, so it isn't here. ${$("count").textContent}`;
-  $("legend").replaceChildren(...(models ? legend(list) : []));
   $("models").replaceChildren(...(models ?? []).map(model));
   $("list").replaceChildren(...(models ? [] : list.map(line)));
 }

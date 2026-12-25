@@ -138,22 +138,16 @@ select {
   border-radius: 12px;
   margin-bottom: 8px;
 }
-#legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 20px;
-  list-style: none;
-  margin: 0 0 12px;
-  padding: 0;
-  font-size: 14px;
-}
-#legend i {
+.dot {
   display: inline-block;
-  width: 12px;
-  height: 12px;
-  margin-inline-end: 7px;
+  width: 11px;
+  height: 11px;
+  margin-inline-end: 6px;
   border-radius: 3px;
   vertical-align: -1px;
+}
+.engine {
+  color: var(--ink);
 }
 .c0 {
   background: var(--c0);
@@ -239,9 +233,6 @@ article h2 small {
   height: 16px;
   min-width: 2px;
   border-radius: 0 4px 4px 0;
-}
-.track i.unsure {
-  opacity: 0.4;
 }
 .track b {
   font-weight: 400;
