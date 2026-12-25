@@ -1,0 +1,72 @@
+{
+  "id": "618ba1d69785",
+  "by": "sigmaSd",
+  "issue": 21,
+  "v": 1,
+  "test": 2,
+  "app": "0.1.31",
+  "at": "2026-12-25",
+  "model": {
+    "file": "Qwen3.5-9B-Q4_K_M.gguf",
+    "size": 5680522464,
+    "hash": "320962d8bdc09250",
+    "repo": "unsloth/Qwen3.5-9B-GGUF",
+    "title": "Qwen3.5-9B",
+    "quant": "Q4_K_M",
+    "arch": "qwen35"
+  },
+  "loras": [],
+  "vision": true,
+  "flags": {
+    "-c": "32768",
+    "-ngl": "99",
+    "--fit": "off",
+    "-np": "1",
+    "--spec-type": "ngram-mod"
+  },
+  "env": {
+    "GGML_VK_RM_STDQ": "2",
+    "GGML_VK_RM_KQ": "4"
+  },
+  "leftOut": [],
+  "context": 32768,
+  "build": {
+    "number": 13732,
+    "commit": "b78052564",
+    "backend": "Vulkan",
+    "repo": "sigmaSd/llama.cpp"
+  },
+  "computer": {
+    "cards": [
+      {
+        "name": "AMD Radeon RX 7600 XT (RADV NAVI33)",
+        "mib": 16368
+      }
+    ],
+    "cpu": "AMD Ryzen 5 8600G w/ Radeon 760M Graphics",
+    "ramGB": 30,
+    "os": "Linux 7.3 x64"
+  },
+  "busy": 18,
+  "memory": {
+    "card": 7191,
+    "host": 643
+  },
+  "results": {
+    "read": {
+      "tokens": 5534,
+      "tps": 927.2
+    },
+    "write": {
+      "tokens": 512,
+      "tps": 42.7,
+      "kept": 44
+    },
+    "edit": {
+      "tokens": 974,
+      "tps": 156.9,
+      "kept": 83
+    }
+  },
+  "base": "Qwen/Qwen3.5-9B"
+}
