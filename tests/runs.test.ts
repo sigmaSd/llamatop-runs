@@ -12,6 +12,7 @@ import {
   engineOf,
   group,
   median,
+  newestTest,
   pick,
   sourceOf,
   versionOf,
@@ -171,13 +172,45 @@ test("by model: every quant of it, whoever made it, then by card; a file from no
   );
   const models = byModel(list);
   assert.deepEqual(
-    models.map((m: any) => [m.name, m.by, [...m.cards].map(([c, g]: any) => [c, g.map((x: any) => x.run.id)])]),
+    models.map((m: any) => [m.name, m.by, m.sections.map((s: any) => [s.card, s.lines.map((x: any) => x.run.id)])]),
     [
       ["Muse", "meta", [["NVIDIA GeForce RTX 4090", ["d"]], ["AMD Radeon RX 7600 XT", ["b", "a", "c"]]]],
       ["Something else", "", [["AMD Radeon RX 7600 XT", ["e"]]]],
     ],
   );
-  assert.equal(models[0].most.write, 90);
+  // one longest bar for the model, so its cards compare
+  assert.deepEqual(models[0].sections.map((s: any) => s.most.write), [90, 90]);
+});
+
+test("a run on a busy computer: marked, and it counts only when there's nothing better", () => {
+  const as = (busy: number | undefined, write: number) => (r: any) => {
+    if (busy !== undefined) r.busy = busy;
+    r.results.write.tps = write;
+  };
+  const line = (...runs: any[]) => {
+    const [g] = group(runs);
+    return [g.trust, g.write, g.runs.length];
+  };
+  const clean = kept("a", as(3, 40));
+  const busy = kept("b", as(40, 20));
+  const unchecked = kept("c", as(undefined, 30));
+  assert.deepEqual(line(clean, busy, unchecked), ["clean", 40, 3]);
+  assert.deepEqual(line(busy, unchecked), ["unchecked", 30, 2]);
+  assert.deepEqual(line(busy), ["busy", 20, 1]);
+});
+
+test("an older test's runs are apart from the newest's, with bars of their own", () => {
+  const as = (test: number, edit: number) => (r: any) => {
+    r.base = "meta/Muse";
+    r.test = test;
+    r.results.edit.tps = edit;
+  };
+  const records = [kept("a", as(1, 200)), kept("b", as(2, 90)), kept("c", as(2, 60))];
+  assert.equal(newestTest(records), 2);
+  const groups = group(records);
+  assert.equal(groups.length, 2); // b and c: the same settings, the same test
+  const [m] = byModel(groups);
+  assert.deepEqual(m.sections.map((s: any) => [s.test, s.most.edit]), [[2, 75], [1, 200]]);
 });
 
 test("a LoRA or not: a choice of its own", () => {

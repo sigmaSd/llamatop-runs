@@ -240,6 +240,9 @@ article h2 small {
   min-width: 2px;
   border-radius: 0 4px 4px 0;
 }
+.track i.unsure {
+  opacity: 0.4;
+}
 .track b {
   font-weight: 400;
   font-size: 14px;

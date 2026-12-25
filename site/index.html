@@ -88,18 +88,23 @@
         </p>
         <h2>The test</h2>
         <p>
-          It reads a file of about 5,000 tokens of code and explains it (<b>reads</b>, <b>writes</b>), then writes a
-          77-line file back with a small change (<b>rewrites</b>, where guessing from repeats helps). The
-          same sampling for everyone, the least thinking the model allows, each part twice. It measures speed, not how good the answers are: a
-          smaller quant can be faster and worse.
+          It reads a file of about 5,000 tokens of code and answers two or three questions about it (<b>reads</b>,
+          <b>writes</b>), then writes two files of about 70 lines back, each with a small change (<b>rewrites</b>, where guessing from repeats helps).
+          The same sampling for everyone, and the least thinking the model allows. It measures speed, not how good the
+          answers are: a smaller quant can be faster and worse.
         </p>
         <p>
-          Setups with <b>repeats</b> (ngram-mod) look better at rewriting than they are the first time: they remember
-          their answer, and the second time they can copy from it.
+          Runs of the <b>older test</b> (llamatop 0.1.30 and before) are shown apart. It asked the same things twice, so
+          setups with repeats (ngram-mod) copied their first answer and look faster at rewriting than they are.
         </p>
         <p>
           Every line names the exact build, by its tag or commit, with a link to its code when it's public. A build of
-          unknown source can't be made again by others. Runs measured while the computer was busy are marked.
+          unknown source can't be made again by others.
+        </p>
+        <p>
+          <b>Not a clean run</b>, with paler bars: other programs used 15% of the processor or more during the test, so the
+          figures may be too low. <b>Not checked</b>: llamatop looks at this since 0.1.30. When the same setup was measured
+          both ways, only the clean runs count.
         </p>
       </section>
     </main>

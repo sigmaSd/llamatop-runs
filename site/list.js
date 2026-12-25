@@ -41,8 +41,10 @@ const keyOf = (r) =>
     cardsOf(r),
   ]);
 
-/** Measured while the computer did something else (llamatop's src/bench.ts BUSY): too low, maybe. */
-export const wasBusy = (r) => (r.busy ?? 0) >= 15;
+/** How far a run's figures can be trusted: "clean"; "unchecked", from a llamatop that didn't look at what else the
+ * computer did; "busy", other programs used much of it meanwhile (llamatop's src/busy.ts BUSY): too low, maybe. */
+export const trustOf = (r) => (r.busy === undefined ? "unchecked" : r.busy >= 15 ? "busy" : "clean");
+const TRUST = ["clean", "unchecked", "busy"];
 
 /** The exact build: its tag, else its commit. */
 export const versionOf = (r) => r.build.tag ?? (r.build.commit.slice(0, 9) || "unknown build");
@@ -68,8 +70,12 @@ export function engineColors(records) {
 export const makerOf = (r) => r.model.repo?.split("/")[0] ?? "";
 
 const bare = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
-/** The lines by model, whatever the quant and whoever made it, then by card; the order they come in is kept. One whose
- * model isn't known (a file from nowhere) goes by its title, with the model of that name if there's one. */
+/** The version of the test (llamatop's src/bench.ts TEST) the page compares by; older ones are shown apart. */
+export const newestTest = (records) => Math.max(1, ...records.map((r) => r.test));
+
+/** The lines by model, whatever the quant and whoever made it, then by card, and by test, the newest first: figures of
+ * two tests don't compare, so each has its own longest bar. Otherwise the order they come in is kept. One whose model
+ * isn't known (a file from nowhere) goes by its title, with the model of that name if there's one. */
 export function byModel(groups) {
   const names = new Map(groups.flatMap((g) => (g.run.base ? [[bare(g.run.base.split("/")[1]), g.run.base]] : [])));
   const models = new Map();
@@ -78,18 +84,30 @@ export function byModel(groups) {
     const key = base ?? g.run.model.title;
     if (!models.has(key)) {
       const [by, name] = base ? base.split("/") : ["", g.run.model.title || modelName(g.run)];
-      models.set(key, { name, by, cards: new Map(), most: { read: 0, write: 0, edit: 0 } });
+      models.set(key, { name, by, sections: new Map() });
     }
     const m = models.get(key);
     const card = cardsOf(g.run).join(" + ");
-    if (!m.cards.has(card)) m.cards.set(card, []);
-    m.cards.get(card).push(g);
-    for (const part of ["read", "write", "edit"]) m.most[part] = Math.max(m.most[part], g[part]);
+    const { test } = g.run;
+    if (!m.sections.has(`${test} ${card}`)) m.sections.set(`${test} ${card}`, { card, test, lines: [] });
+    m.sections.get(`${test} ${card}`).lines.push(g);
   }
-  return [...models.values()];
+  return [...models.values()].map(({ sections, ...m }) => {
+    const list = [...sections.values()].sort((a, b) => b.test - a.test);
+    const longest = (test, part) =>
+      Math.max(...list.filter((s) => s.test === test).flatMap((s) => s.lines.map((g) => g[part])));
+    return {
+      ...m,
+      sections: list.map((s) => ({
+        ...s,
+        most: { read: longest(s.test, "read"), write: longest(s.test, "write"), edit: longest(s.test, "edit") },
+      })),
+    };
+  });
 }
 
-/** The lines: each with its runs, newest first, and the middle of their figures. */
+/** The lines: each with its runs, newest first, and the middle of the figures of those to be trusted the most: a clean
+ * run isn't pulled down by one on a busy computer. */
 export function group(records) {
   const groups = new Map();
   for (const r of records) {
@@ -99,11 +117,14 @@ export function group(records) {
   }
   return [...groups.values()].map((runs) => {
     runs.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : b.issue - a.issue));
-    const mid = (part) => tidy(median(runs.map((r) => r.results[part].tps)));
+    const trust = TRUST.find((t) => runs.some((r) => trustOf(r) === t));
+    const counted = runs.filter((r) => trustOf(r) === trust);
+    const mid = (part) => tidy(median(counted.map((r) => r.results[part].tps)));
     const write = mid("write");
     return {
       run: runs[0],
       runs,
+      trust,
       write,
       edit: mid("edit"),
       read: mid("read"),

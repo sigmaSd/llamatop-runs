@@ -12,10 +12,11 @@ import {
   group,
   makerOf,
   modelName,
+  newestTest,
   pick,
   sourceOf,
+  trustOf,
   versionOf,
-  wasBusy,
 } from "./list.js";
 
 const $ = (id) => document.getElementById(id);
@@ -34,6 +35,7 @@ const gb = (mib) => `${(mib / 1024).toFixed(1)} GB`;
 
 let groups = [];
 let colors = new Map();
+let newest = 1;
 let open = "";
 
 const fields = ["q", "card", "memory", "lora", "sort", "view"];
@@ -86,7 +88,8 @@ function measured(r, odd) {
     r.build.runtime ? `, ${r.build.runtime}` : "",
     " · ",
     link(`https://github.com/sigmaSd/llamatop-runs/issues/${r.issue}`, `#${r.issue}`),
-    wasBusy(r) ? h("em", {}, ` · the computer was busy (${r.busy}% of its processor)`) : null,
+    trustOf(r) === "busy" ? h("em", {}, ` · not a clean run: other programs used ${r.busy}% of the processor`) : null,
+    trustOf(r) === "unchecked" ? " · not checked for other programs" : null,
     odd ? h("em", {}, " · far from the others") : null,
   );
 }
@@ -161,6 +164,14 @@ function extrasOf(r) {
   ].filter(Boolean);
 }
 
+/** What's said of a line whose figures may be off. */
+const doubt = (g) =>
+  g.trust === "busy"
+    ? h("em", {}, "Not a clean run: the computer was busy")
+    : g.trust === "unchecked"
+      ? "Not checked for other programs"
+      : null;
+
 const isOpen = (g) => g.runs.some((x) => x.id === open);
 const toggle = (g) => () => {
   open = isOpen(g) ? "" : g.run.id;
@@ -177,7 +188,7 @@ const PARTS = [
 /** One speed as a bar, `most` being the longest one of its model. The width is set by script: the page allows no inline
  * styles. */
 function bar(g, part, what, most) {
-  const fill = h("i", { class: `c${colors.get(engineOf(g.run)) ?? 0}` });
+  const fill = h("i", { class: `c${colors.get(engineOf(g.run)) ?? 0}${g.trust === "busy" ? " unsure" : ""}` });
   fill.style.width = `${(g[part] / most) * 100}%`;
   return h(
     "span",
@@ -193,8 +204,8 @@ function model(m) {
     "article",
     {},
     h("h2", {}, m.name, m.by ? h("small", {}, ` by ${m.by}`) : null),
-    [...m.cards].map(([card, lines]) => [
-      h("div", { class: "head" }, h("h3", {}, card), PARTS.map(([, what]) => h("small", {}, what))),
+    m.sections.map(({ card, test, lines, most }) => [
+      h("div", { class: "head" }, h("h3", {}, card, test < newest ? h("small", {}, " Older test") : null), PARTS.map(([, what]) => h("small", {}, what))),
       lines.map((g) => {
         const r = g.run;
         const others = new Set(g.runs.map(versionOf)).size - 1;
@@ -222,9 +233,9 @@ function model(m) {
                 ` · ${r.build.runtime ?? r.build.backend}`,
               ),
               h("small", {}, extrasOf(r).join(" · ")),
-              g.runs.every(wasBusy) ? h("small", {}, h("em", {}, "Measured on a busy computer")) : null,
+              doubt(g) ? h("small", {}, doubt(g)) : null,
             ),
-            PARTS.map(([part, what]) => bar(g, part, what, m.most[part])),
+            PARTS.map(([part, what]) => bar(g, part, what, most[part])),
           ),
           isOpen(g) ? details(g) : null,
         );
@@ -258,7 +269,7 @@ function line(g) {
         "span",
         { class: "what" },
         h("b", {}, modelName(r)),
-        h("small", {}, [cardsOf(r).join(" + "), engineOf(r), versionOf(r), ...extrasOf(r)].join(" · ")),
+        h("small", {}, [cardsOf(r).join(" + "), engineOf(r), versionOf(r), ...extrasOf(r), r.test < newest ? "older test" : "", g.trust === "busy" ? "not a clean run" : ""].filter(Boolean).join(" · ")),
       ),
       figure(g.write, "writes tok/s"),
       figure(g.edit, "rewrites tok/s"),
@@ -298,6 +309,7 @@ try {
   const records = await answer.json();
   groups = group(records);
   colors = engineColors(records);
+  newest = newestTest(records);
   $("card").append(...allCards(records).map((c) => h("option", { value: c }, c)));
   const p = new URLSearchParams(location.search);
   for (const f of fields) {
