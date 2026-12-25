@@ -1,0 +1,85 @@
+{
+  "id": "8f0273dbc4fd",
+  "by": "sigmaSd",
+  "issue": 13,
+  "v": 1,
+  "test": 1,
+  "app": "0.1.30",
+  "at": "2026-12-25",
+  "model": {
+    "file": "Muse-Glimmer-1.5-30B-UD-Q3_K_XL.gguf",
+    "size": 14115152160,
+    "hash": "32cc47279523d30f",
+    "repo": "unsloth/Muse-Glimmer-1.5-30B-GGUF",
+    "title": "Muse-Glimmer-1.5-30B",
+    "quant": "UD-Q3_K_XL",
+    "arch": "muse-glimmer"
+  },
+  "draft": {
+    "file": "dflash-Muse-Glimmer-1.5-30B-Q4_K_M-convq8.gguf",
+    "size": 1780153632,
+    "hash": "eeb64111bf169360"
+  },
+  "loras": [],
+  "vision": "other card",
+  "flags": {
+    "-c": "65536",
+    "-ngl": "99",
+    "--fit": "off",
+    "-ctk": "q8_0",
+    "-ctv": "q8_0",
+    "--load-mode": "none",
+    "--spec-draft-n-max": "4",
+    "--spec-ngram-mod-n-min": "12",
+    "--spec-ngram-mod-n-max": "31",
+    "-b": "2048",
+    "-ub": "512",
+    "-np": "1",
+    "-ctkd": "q8_0",
+    "-ctvd": "q8_0",
+    "--spec-type": "draft-dflash,ngram-mod",
+    "-ngld": "99"
+  },
+  "env": {},
+  "leftOut": [],
+  "context": 65536,
+  "build": {
+    "number": 13664,
+    "commit": "e57299f9a",
+    "backend": "Vulkan",
+    "repo": "sigmaSd/llama.cpp"
+  },
+  "computer": {
+    "cards": [
+      {
+        "name": "AMD Radeon RX 7600 XT (RADV NAVI33)",
+        "mib": 16368
+      }
+    ],
+    "cpu": "AMD Ryzen 5 8600G w/ Radeon 760M Graphics",
+    "ramGB": 30,
+    "os": "Linux 7.3 x64"
+  },
+  "busy": 13,
+  "memory": {
+    "card": 15582,
+    "host": 1035
+  },
+  "results": {
+    "read": {
+      "tokens": 5203,
+      "tps": 299
+    },
+    "write": {
+      "tokens": 512,
+      "tps": 33,
+      "kept": 39
+    },
+    "edit": {
+      "tokens": 1046,
+      "tps": 155.6,
+      "kept": 94
+    }
+  },
+  "base": "meta-models/Muse-Glimmer-1.5-30B"
+}
