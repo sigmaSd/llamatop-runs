@@ -1,0 +1,87 @@
+{
+  "id": "04e33030db16",
+  "by": "sigmaSd",
+  "issue": 15,
+  "v": 1,
+  "test": 2,
+  "app": "0.1.31",
+  "at": "2026-12-25",
+  "model": {
+    "file": "Muse-Glimmer-1.5-30B-UD-Q3_K_XL.gguf",
+    "size": 14115152160,
+    "hash": "32cc47279523d30f",
+    "repo": "unsloth/Muse-Glimmer-1.5-30B-GGUF",
+    "title": "Muse-Glimmer-1.5-30B",
+    "quant": "UD-Q3_K_XL",
+    "arch": "muse-glimmer"
+  },
+  "draft": {
+    "file": "dflash-Muse-Glimmer-1.5-30B-Q4_K_M.gguf",
+    "size": 1883987232,
+    "hash": "21a9d43eb216470a"
+  },
+  "loras": [],
+  "vision": true,
+  "flags": {
+    "-c": "65536",
+    "-ngl": "99",
+    "--fit": "off",
+    "-ctk": "q8_0",
+    "-ctv": "q8_0",
+    "--load-mode": "none",
+    "-b": "2048",
+    "-ub": "512",
+    "-np": "1",
+    "-ctkd": "q8_0",
+    "-ctvd": "q8_0",
+    "--spec-type": "draft-dflash",
+    "-ngld": "99",
+    "--mmproj-lazy-gpu": ""
+  },
+  "env": {
+    "GGML_CUDA_Q4K_PLANAR": "1"
+  },
+  "leftOut": [],
+  "context": 65536,
+  "build": {
+    "number": 1,
+    "commit": "9f2bf51",
+    "backend": "ROCm",
+    "repo": "chaples55/valinor-llm",
+    "tag": "v1.1.1",
+    "runtime": "ROCm 10.2.0"
+  },
+  "computer": {
+    "cards": [
+      {
+        "name": "AMD Radeon RX 7600 XT",
+        "mib": 16368
+      }
+    ],
+    "cpu": "AMD Ryzen 5 8600G w/ Radeon 760M Graphics",
+    "ramGB": 30,
+    "os": "Linux 7.3 x64"
+  },
+  "busy": 9,
+  "memory": {
+    "card": 15683,
+    "host": 2577
+  },
+  "results": {
+    "read": {
+      "tokens": 5203,
+      "tps": 387.1
+    },
+    "write": {
+      "tokens": 512,
+      "tps": 39.4,
+      "kept": 16
+    },
+    "edit": {
+      "tokens": 1006,
+      "tps": 143.4,
+      "kept": 77
+    }
+  },
+  "base": "meta-models/Muse-Glimmer-1.5-30B"
+}
