@@ -88,14 +88,15 @@
         </p>
         <h2>The test</h2>
         <p>
-          It reads a file of about 5,000 tokens of code and answers two or three questions about it (<b>reads</b>,
-          <b>writes</b>), then writes two files of about 70 lines back, each with a small change (<b>rewrites</b>, where guessing from repeats helps).
+          It reads a long prompt of code (<b>reads</b>) and answers two or three questions about it (<b>writes</b>), then
+          writes two files of about 70 lines back, each with a small change (<b>rewrites</b>, where guessing from repeats
+          helps).
           The same sampling for everyone, and the least thinking the model allows. It measures speed, not how good the
           answers are: a smaller quant can be faster and worse.
         </p>
         <p>
-          Runs of the <b>older test</b> (llamatop 0.1.30 and before) are shown apart. It asked the same things twice, so
-          setups with repeats (ngram-mod) copied their first answer and look faster at rewriting than they are.
+          When the test changes, the speeds don't compare any more: only runs of the newest test are here. A setup comes
+          back once somebody measures it again.
         </p>
         <p>
           Every line names the exact build, by its tag or commit, with a link to its code when it's public. A build of

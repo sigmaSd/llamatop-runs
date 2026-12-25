@@ -28,7 +28,6 @@ const sorted = (o) => Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1));
  * computes with is: the same build is several times slower on an old ROCm. */
 const keyOf = (r) =>
   JSON.stringify([
-    r.test,
     r.model.hash,
     r.draft?.hash ?? "",
     r.loras.map((l) => l.hash),
@@ -70,12 +69,15 @@ export function engineColors(records) {
 export const makerOf = (r) => r.model.repo?.split("/")[0] ?? "";
 
 const bare = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
-/** The version of the test (llamatop's src/bench.ts TEST) the page compares by; older ones are shown apart. */
-export const newestTest = (records) => Math.max(1, ...records.map((r) => r.test));
+/** The runs the page shows: those of the newest version of the test (llamatop's src/bench.ts TEST) somebody shared, since
+ * another version's figures don't compare. The older ones stay in runs/, and at their own address for llamatop. */
+export const current = (records) => {
+  const newest = Math.max(...records.map((r) => r.test));
+  return records.filter((r) => r.test === newest);
+};
 
-/** The lines by model, whatever the quant and whoever made it, then by card, and by test, the newest first: figures of
- * two tests don't compare, so each has its own longest bar. Otherwise the order they come in is kept. One whose model
- * isn't known (a file from nowhere) goes by its title, with the model of that name if there's one. */
+/** The lines by model, whatever the quant and whoever made it, then by card; otherwise the order they come in is kept. One
+ * whose model isn't known (a file from nowhere) goes by its title, with the model of that name if there's one. */
 export function byModel(groups) {
   const names = new Map(groups.flatMap((g) => (g.run.base ? [[bare(g.run.base.split("/")[1]), g.run.base]] : [])));
   const models = new Map();
@@ -88,21 +90,13 @@ export function byModel(groups) {
     }
     const m = models.get(key);
     const card = cardsOf(g.run).join(" + ");
-    const { test } = g.run;
-    if (!m.sections.has(`${test} ${card}`)) m.sections.set(`${test} ${card}`, { card, test, lines: [] });
-    m.sections.get(`${test} ${card}`).lines.push(g);
+    if (!m.sections.has(card)) m.sections.set(card, { card, lines: [] });
+    m.sections.get(card).lines.push(g);
   }
   return [...models.values()].map(({ sections, ...m }) => {
-    const list = [...sections.values()].sort((a, b) => b.test - a.test);
-    const longest = (test, part) =>
-      Math.max(...list.filter((s) => s.test === test).flatMap((s) => s.lines.map((g) => g[part])));
-    return {
-      ...m,
-      sections: list.map((s) => ({
-        ...s,
-        most: { read: longest(s.test, "read"), write: longest(s.test, "write"), edit: longest(s.test, "edit") },
-      })),
-    };
+    const list = [...sections.values()];
+    const longest = (part) => Math.max(...list.flatMap((s) => s.lines.map((g) => g[part])));
+    return { ...m, sections: list, most: { read: longest("read"), write: longest("write"), edit: longest("edit") } };
   });
 }
 
@@ -122,7 +116,7 @@ export function group(records) {
     const mid = (part) => tidy(median(counted.map((r) => r.results[part].tps)));
     const write = mid("write");
     return {
-      run: runs[0],
+      run: counted[0],
       runs,
       trust,
       write,

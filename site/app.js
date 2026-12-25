@@ -6,13 +6,13 @@ import {
   allCards,
   byModel,
   cardsOf,
+  current,
   command,
   engineColors,
   engineOf,
   group,
   makerOf,
   modelName,
-  newestTest,
   pick,
   sourceOf,
   trustOf,
@@ -35,7 +35,7 @@ const gb = (mib) => `${(mib / 1024).toFixed(1)} GB`;
 
 let groups = [];
 let colors = new Map();
-let newest = 1;
+let older = new Set();
 let open = "";
 
 const fields = ["q", "card", "memory", "lora", "sort", "view"];
@@ -204,8 +204,8 @@ function model(m) {
     "article",
     {},
     h("h2", {}, m.name, m.by ? h("small", {}, ` by ${m.by}`) : null),
-    m.sections.map(({ card, test, lines, most }) => [
-      h("div", { class: "head" }, h("h3", {}, card, test < newest ? h("small", {}, " Older test") : null), PARTS.map(([, what]) => h("small", {}, what))),
+    m.sections.map(({ card, lines }) => [
+      h("div", { class: "head" }, h("h3", {}, card), PARTS.map(([, what]) => h("small", {}, what))),
       lines.map((g) => {
         const r = g.run;
         const others = new Set(g.runs.map(versionOf)).size - 1;
@@ -235,7 +235,7 @@ function model(m) {
               h("small", {}, extrasOf(r).join(" · ")),
               doubt(g) ? h("small", {}, doubt(g)) : null,
             ),
-            PARTS.map(([part, what]) => bar(g, part, what, most[part])),
+            PARTS.map(([part, what]) => bar(g, part, what, m.most[part])),
           ),
           isOpen(g) ? details(g) : null,
         );
@@ -269,7 +269,7 @@ function line(g) {
         "span",
         { class: "what" },
         h("b", {}, modelName(r)),
-        h("small", {}, [cardsOf(r).join(" + "), engineOf(r), versionOf(r), ...extrasOf(r), r.test < newest ? "older test" : "", g.trust === "busy" ? "not a clean run" : ""].filter(Boolean).join(" · ")),
+        h("small", {}, [cardsOf(r).join(" + "), engineOf(r), versionOf(r), ...extrasOf(r), g.trust === "busy" ? "not a clean run" : ""].filter(Boolean).join(" · ")),
       ),
       figure(g.write, "writes tok/s"),
       figure(g.edit, "rewrites tok/s"),
@@ -289,6 +289,7 @@ function show() {
     : groups.length
       ? "Nothing measured like that yet. Fewer words, or another card?"
       : "No runs yet.";
+  if (older.has(open)) $("count").textContent = `The run you opened was measured with an older test, so it isn't here. ${$("count").textContent}`;
   $("legend").replaceChildren(...(models ? legend(list) : []));
   $("models").replaceChildren(...(models ?? []).map(model));
   $("list").replaceChildren(...(models ? [] : list.map(line)));
@@ -307,10 +308,11 @@ try {
   const answer = await fetch("all.json", { cache: "no-cache" });
   if (!answer.ok) throw new Error(`the site answered ${answer.status}`);
   const records = await answer.json();
-  groups = group(records);
+  const shown = current(records);
+  groups = group(shown);
+  older = new Set(records.filter((r) => !shown.includes(r)).map((r) => r.id));
   colors = engineColors(records);
-  newest = newestTest(records);
-  $("card").append(...allCards(records).map((c) => h("option", { value: c }, c)));
+  $("card").append(...allCards(shown).map((c) => h("option", { value: c }, c)));
   const p = new URLSearchParams(location.search);
   for (const f of fields) {
     if (!p.has(f)) continue;
