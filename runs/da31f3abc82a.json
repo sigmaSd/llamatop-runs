@@ -1,0 +1,73 @@
+{
+  "id": "da31f3abc82a",
+  "by": "sigmaSd",
+  "issue": 22,
+  "v": 1,
+  "test": 2,
+  "app": "0.1.31",
+  "at": "2026-12-25",
+  "model": {
+    "file": "Qwen3.5-9B-Q4_K_M.gguf",
+    "size": 5680522464,
+    "hash": "320962d8bdc09250",
+    "repo": "unsloth/Qwen3.5-9B-GGUF",
+    "title": "Qwen3.5-9B",
+    "quant": "Q4_K_M",
+    "arch": "qwen35"
+  },
+  "loras": [],
+  "vision": true,
+  "flags": {
+    "-c": "32768",
+    "-ngl": "99",
+    "--fit": "off",
+    "-np": "1",
+    "--spec-type": "ngram-mod"
+  },
+  "env": {
+    "GGML_CUDA_DISABLE_FUSION": "1"
+  },
+  "leftOut": [],
+  "context": 32768,
+  "build": {
+    "number": 1,
+    "commit": "9f2bf51",
+    "backend": "ROCm",
+    "repo": "chaples55/valinor-llm",
+    "tag": "v1.1.1",
+    "runtime": "ROCm 10.2.0"
+  },
+  "computer": {
+    "cards": [
+      {
+        "name": "AMD Radeon RX 7600 XT",
+        "mib": 16368
+      }
+    ],
+    "cpu": "AMD Ryzen 5 8600G w/ Radeon 760M Graphics",
+    "ramGB": 30,
+    "os": "Linux 7.3 x64"
+  },
+  "busy": 20,
+  "memory": {
+    "card": 10600,
+    "host": 611
+  },
+  "results": {
+    "read": {
+      "tokens": 5534,
+      "tps": 960.5
+    },
+    "write": {
+      "tokens": 512,
+      "tps": 28.2,
+      "kept": 43
+    },
+    "edit": {
+      "tokens": 1021,
+      "tps": 114.7,
+      "kept": 81
+    }
+  },
+  "base": "Qwen/Qwen3.5-9B"
+}
