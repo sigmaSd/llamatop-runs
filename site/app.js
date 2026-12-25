@@ -1,8 +1,22 @@
-// The page: reads index.json, and shows the lines list.js works out. What's in a record was written by a stranger: it
+// The page: reads all.json, and shows the lines list.js works out. What's in a record was written by a stranger: it
 // only ever becomes text (textContent), never markup. The search is in the address (?q=…&card=…), and an open run in its
 // end (#run=<id>), so both can be sent to someone.
 
-import { allCards, cardsOf, command, group, modelName, pick } from "./list.js";
+import {
+  allCards,
+  byModel,
+  cardsOf,
+  command,
+  engineColors,
+  engineOf,
+  group,
+  makerOf,
+  modelName,
+  pick,
+  sourceOf,
+  versionOf,
+  wasBusy,
+} from "./list.js";
 
 const $ = (id) => document.getElementById(id);
 function h(tag, props, ...kids) {
@@ -12,18 +26,25 @@ function h(tag, props, ...kids) {
     if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
     else el.setAttribute(k, v === true ? "" : v);
   }
-  el.append(...kids.flat().filter((k) => k !== null && k !== undefined && k !== false));
+  el.append(...kids.flat(Infinity).filter((k) => k !== null && k !== undefined && k !== false));
   return el;
 }
 const link = (href, text) => h("a", { href, rel: "noopener" }, text);
 const gb = (mib) => `${(mib / 1024).toFixed(1)} GB`;
 
 let groups = [];
+let colors = new Map();
 let open = "";
 
-const fields = ["q", "card", "memory", "sort"];
+const fields = ["q", "card", "memory", "lora", "sort", "view"];
 function asked() {
-  return { q: $("q").value, card: $("card").value, memory: Number($("memory").value), sort: $("sort").value };
+  return {
+    q: $("q").value,
+    card: $("card").value,
+    memory: Number($("memory").value),
+    lora: $("lora").value,
+    sort: $("sort").value,
+  };
 }
 function keepAddress() {
   const p = new URLSearchParams();
@@ -44,6 +65,13 @@ function hub(f) {
   return f.repo ? [f.file, " · ", link(`https://huggingface.co/${f.repo}`, f.repo)] : [f.file];
 }
 
+/** The exact build, linked to its code when that's public. */
+function build(r) {
+  const { tag, commit } = r.build;
+  const name = tag ? `${tag} (${commit.slice(0, 9)})` : versionOf(r);
+  return sourceOf(r) ? link(sourceOf(r), name) : name;
+}
+
 /** One person's measuring of a line. */
 function measured(r, odd) {
   const { read, write, edit } = r.results;
@@ -54,12 +82,11 @@ function measured(r, odd) {
     link(`https://github.com/${r.by}`, r.by),
     ` · ${r.at} · writes ${write.tps}${kept(write)}, rewrites ${edit.tps}${kept(edit)}, reads ${read.tps} tok/s · `,
     `${r.computer.cards.map((c) => c.name).join(" + ") || "no card"} · ${r.computer.cpu}, ${r.computer.ramGB} GB · ${r.computer.os} · `,
-    // a build whose commit is on no known repository has nowhere to link to
-    r.build.repo && r.build.commit
-      ? link(`https://github.com/${r.build.repo}/commit/${r.build.commit}`, `build ${r.build.number} (${r.build.commit.slice(0, 9)})`)
-      : `build ${r.build.number || "unknown"}`,
+    build(r),
+    r.build.runtime ? `, ${r.build.runtime}` : "",
     " · ",
     link(`https://github.com/sigmaSd/llamatop-runs/issues/${r.issue}`, `#${r.issue}`),
+    wasBusy(r) ? h("em", {}, ` · the computer was busy (${r.busy}% of its processor)`) : null,
     odd ? h("em", {}, " · far from the others") : null,
   );
 }
@@ -106,7 +133,13 @@ function details(g) {
               ? "yes, its vision model on another card (llamatop picks one here, or -mmdev)"
               : "yes, its vision model was loaded too",
           ) : [],
-      row("llama.cpp", `${r.build.backend}${r.build.repo ? ", " : ""}`, r.build.repo ? link(`https://github.com/${r.build.repo}`, r.build.repo) : ", from an unknown source"),
+      row(
+        "Engine",
+        r.build.repo ? link(`https://github.com/${r.build.repo}`, r.build.repo) : "of unknown source",
+        " ",
+        build(r),
+        ` · ${r.build.runtime ?? r.build.backend}`,
+      ),
       r.leftOut.length ? row("Not shared", `${r.leftOut.join(", ")}: without it, the speed may differ`) : [],
     ),
     h("h3", {}, g.people > 1 ? `Measured by ${g.people} people` : "Measured by"),
@@ -114,12 +147,10 @@ function details(g) {
   );
 }
 
-function line(g) {
-  const r = g.run;
-  const mine = g.runs.some((x) => x.id === open);
-  // what tells two lines of the same model apart
+/** What tells two lines of the same model apart. */
+function extrasOf(r) {
   const kv = r.flags["-ctk"];
-  const extras = [
+  return [
     `${Math.round(r.context / 1024)}k context`,
     kv && kv !== "f16" ? `${kv} cache` : "",
     r.draft ? "drafter" : "",
@@ -128,6 +159,90 @@ function line(g) {
     r.loras.length ? "LoRA" : "",
     r.vision ? "vision" : "",
   ].filter(Boolean);
+}
+
+const isOpen = (g) => g.runs.some((x) => x.id === open);
+const toggle = (g) => () => {
+  open = isOpen(g) ? "" : g.run.id;
+  keepAddress();
+  show();
+};
+
+const PARTS = [
+  ["read", "Reads"],
+  ["write", "Writes"],
+  ["edit", "Rewrites a file"],
+];
+
+/** One speed as a bar, `most` being the longest one of its model. The width is set by script: the page allows no inline
+ * styles. */
+function bar(g, part, what, most) {
+  const fill = h("i", { class: `c${colors.get(engineOf(g.run)) ?? 0}` });
+  fill.style.width = `${(g[part] / most) * 100}%`;
+  return h(
+    "span",
+    { class: "bar" },
+    h("small", {}, what),
+    h("span", { class: "track" }, h("span", {}, fill), h("b", {}, g[part].toLocaleString("en-US"))),
+  );
+}
+
+/** A model, and its setups on each card. */
+function model(m) {
+  return h(
+    "article",
+    {},
+    h("h2", {}, m.name, m.by ? h("small", {}, ` by ${m.by}`) : null),
+    [...m.cards].map(([card, lines]) => [
+      h("div", { class: "head" }, h("h3", {}, card), PARTS.map(([, what]) => h("small", {}, what))),
+      lines.map((g) => {
+        const r = g.run;
+        const others = new Set(g.runs.map(versionOf)).size - 1;
+        return h(
+          "div",
+          { class: isOpen(g) ? "setup open" : "setup", "data-run": r.id },
+          h(
+            "div",
+            { class: "row" },
+            h(
+              "div",
+              { class: "what" },
+              h(
+                "button",
+                { type: "button", "aria-expanded": String(isOpen(g)), onclick: toggle(g) },
+                h("b", {}, r.model.quant || modelName(r)),
+                makerOf(r) ? ` · ${makerOf(r)}` : "",
+              ),
+              h(
+                "small",
+                {},
+                `${r.build.repo ?? "Unknown source"} `,
+                build(r),
+                others ? ` and ${others} other ${others > 1 ? "builds" : "build"}` : "",
+                ` · ${r.build.runtime ?? r.build.backend}`,
+              ),
+              h("small", {}, extrasOf(r).join(" · ")),
+              g.runs.every(wasBusy) ? h("small", {}, h("em", {}, "Measured on a busy computer")) : null,
+            ),
+            PARTS.map(([part, what]) => bar(g, part, what, m.most[part])),
+          ),
+          isOpen(g) ? details(g) : null,
+        );
+      }),
+    ]),
+  );
+}
+
+function legend(list) {
+  const used = [...new Set(list.map((g) => engineOf(g.run)))].sort(
+    (a, b) => (colors.get(a) || 9) - (colors.get(b) || 9),
+  );
+  return used.map((e) => h("li", {}, h("i", { class: `c${colors.get(e) ?? 0}` }), e));
+}
+
+function line(g) {
+  const r = g.run;
+  const mine = isOpen(g);
   return h(
     "li",
     { class: mine ? "open" : undefined, "data-run": r.id },
@@ -137,17 +252,13 @@ function line(g) {
         type: "button",
         class: "line",
         "aria-expanded": String(mine),
-        onclick: () => {
-          open = mine ? "" : r.id;
-          keepAddress();
-          show();
-        },
+        onclick: toggle(g),
       },
       h(
         "span",
         { class: "what" },
         h("b", {}, modelName(r)),
-        h("small", {}, [cardsOf(r).join(" + "), r.build.backend, ...extras].join(" · ")),
+        h("small", {}, [cardsOf(r).join(" + "), engineOf(r), versionOf(r), ...extrasOf(r)].join(" · ")),
       ),
       figure(g.write, "writes tok/s"),
       figure(g.edit, "rewrites tok/s"),
@@ -161,28 +272,32 @@ function line(g) {
 
 function show() {
   const list = pick(groups, asked());
+  const models = $("view").value === "list" ? null : byModel(list);
   $("count").textContent = list.length
-    ? `${list.length} ${list.length > 1 ? "setups" : "setup"}`
+    ? `${models ? `${models.length} ${models.length > 1 ? "models" : "model"}, ` : ""}${list.length} ${list.length > 1 ? "setups" : "setup"}${models ? ". Tokens a second: longer is faster." : ""}`
     : groups.length
       ? "Nothing measured like that yet. Fewer words, or another card?"
       : "No runs yet.";
-  $("list").replaceChildren(...list.map(line));
+  $("legend").replaceChildren(...(models ? legend(list) : []));
+  $("models").replaceChildren(...(models ?? []).map(model));
+  $("list").replaceChildren(...(models ? [] : list.map(line)));
 }
 
 function openFromAddress(scroll) {
   open = /^#run=([0-9a-f]{12})$/.exec(location.hash)?.[1] ?? "";
   // a link to a run shows it whatever the search was
   if (open && !pick(groups, asked()).some((g) => g.runs.some((r) => r.id === open)))
-    for (const f of ["q", "card", "memory"]) $(f).value = "";
+    for (const f of ["q", "card", "memory", "lora"]) $(f).value = "";
   show();
-  if (open && scroll) document.querySelector("li.open")?.scrollIntoView({ block: "center" });
+  if (open && scroll) document.querySelector("li.open, .setup.open")?.scrollIntoView({ block: "center" });
 }
 
 try {
-  const answer = await fetch("index.json", { cache: "no-cache" });
+  const answer = await fetch("all.json", { cache: "no-cache" });
   if (!answer.ok) throw new Error(`the site answered ${answer.status}`);
   const records = await answer.json();
   groups = group(records);
+  colors = engineColors(records);
   $("card").append(...allCards(records).map((c) => h("option", { value: c }, c)));
   const p = new URLSearchParams(location.search);
   for (const f of fields) {

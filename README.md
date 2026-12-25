@@ -10,6 +10,8 @@
 ## What it does
 
 - **Whole setups**: the quant, the drafter, the flags and the llama.cpp build, not only a speed.
+- **Compare** every quant of a model on your card, whoever made it and whatever ran it, in one graph.
+- **Reproducible**: each run names its exact build, by tag or commit, with a link to its code.
 - **Search** by model, card, card memory or flag, fastest first at writing, rewriting a file, or reading.
 - **Use one**: copy its link into llamatop (New → From a shared run) and it sets up the same run with your copy of the
   model.

@@ -26,7 +26,8 @@
   "build": {
     "number": 13526,
     "commit": "d2413cefa",
-    "backend": "Vulkan"
+    "backend": "Vulkan",
+    "repo": "ggml-org/llama.cpp"
   },
   "computer": {
     "cards": [
@@ -58,5 +59,6 @@
       "tps": 42.6,
       "kept": null
     }
-  }
+  },
+  "base": "Qwen/Qwen3.5-9B"
 }

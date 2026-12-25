@@ -2,8 +2,20 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { checkRecord, type SharedRun } from "../src/record.ts";
-import { type Issue, readRuns, recordIn, take } from "../src/runs.ts";
-import { cardsOf, command, group, median, pick } from "../site/list.js";
+import { baseOf } from "../src/bases.ts";
+import { type Issue, keep, plain, readRuns, recordIn, take } from "../src/runs.ts";
+import {
+  byModel,
+  cardsOf,
+  command,
+  engineColors,
+  engineOf,
+  group,
+  median,
+  pick,
+  sourceOf,
+  versionOf,
+} from "../site/list.js";
 
 export const RECORD: SharedRun = {
   v: 1,
@@ -132,6 +144,105 @@ test("the search: every word, a card, a memory, and the order", () => {
   assert.deepEqual(ids({ card: "NVIDIA GeForce RTX 4090" }), ["b"]);
   assert.deepEqual(cardsOf(groups[1].run), ["2× NVIDIA GeForce RTX 4090"]);
   assert.equal(ids({ sort: "constructor" }).length, 2);
+});
+
+test("by model: every quant of it, whoever made it, then by card; a file from nowhere goes by its name", () => {
+  const as = (base: string | undefined, repo: string, quant: string, write: number) => (r: any) => {
+    r.base = base;
+    if (repo) r.model.repo = repo;
+    r.model.hash = quant.padEnd(16, "0");
+    r.model.quant = quant;
+    r.results.write.tps = write;
+  };
+  const list = pick(
+    group([
+      kept("a", as("meta/Muse", "one/Muse-GGUF", "Q3", 30)),
+      kept("b", as("meta/Muse", "two/Muse-GGUF", "Q4", 40)),
+      kept("c", as(undefined, "", "Q5", 20)), // its title is Muse
+      kept("d", (r) => {
+        as("meta/Muse", "one/Muse-GGUF", "Q3", 90)(r);
+        r.computer.cards[0].name = "NVIDIA GeForce RTX 4090";
+      }),
+      kept("e", (r) => {
+        as(undefined, "", "Q8", 10)(r);
+        r.model.title = "Something else";
+      }),
+    ]),
+  );
+  const models = byModel(list);
+  assert.deepEqual(
+    models.map((m: any) => [m.name, m.by, [...m.cards].map(([c, g]: any) => [c, g.map((x: any) => x.run.id)])]),
+    [
+      ["Muse", "meta", [["NVIDIA GeForce RTX 4090", ["d"]], ["AMD Radeon RX 7600 XT", ["b", "a", "c"]]]],
+      ["Something else", "", [["AMD Radeon RX 7600 XT", ["e"]]]],
+    ],
+  );
+  assert.equal(models[0].most.write, 90);
+});
+
+test("a LoRA or not: a choice of its own", () => {
+  const groups = group([
+    kept("a"),
+    kept("b", (r) => (r.loras = [{ file: "l.gguf", size: 1, hash: "1".repeat(16) }])),
+  ]);
+  const ids = (lora: string) => pick(groups, { lora }).map((g: any) => g.run.id);
+  assert.deepEqual([ids("with"), ids("without"), ids("").length], [["b"], ["a"], 2]);
+});
+
+test("the engine: its exact build, linked when it's public; its colour stays when others come", () => {
+  const run = (id: string, n: number, build: object) =>
+    kept(id, (r) => {
+      r.issue = n;
+      Object.assign(r.build, build);
+    });
+  const a = run("a", 1, {});
+  const b = run("b", 2, { repo: "zed/llama.cpp" });
+  const c = run("c", 3, { repo: "ann/valinor", tag: "v1.1.1", runtime: "ROCm 10.2.0", backend: "ROCm" });
+  assert.equal(versionOf(a), "abcdef1");
+  assert.equal(sourceOf(a), "");
+  assert.equal(versionOf(c), "v1.1.1");
+  assert.equal(sourceOf(c), "https://github.com/ann/valinor/commit/abcdef1");
+  assert.equal(engineOf(c), "ann/valinor (ROCm)");
+  const before = engineColors([b, a]);
+  const after = engineColors([c, b, a]);
+  assert.deepEqual([before.get(engineOf(a)), before.get(engineOf(b))], [0, 1]);
+  assert.deepEqual([after.get(engineOf(b)), after.get(engineOf(c))], [1, 2]);
+  const many = Array.from({ length: 8 }, (_, i) => run(`m${i}`, i, { repo: `o${i}/llama.cpp` }));
+  assert.deepEqual([...engineColors(many).values()], [1, 2, 3, 4, 5, 0, 0, 0]);
+  // an old ROCm is another line
+  const old = structuredClone(c);
+  old.build.runtime = "ROCm 7.2.0";
+  assert.equal(group([c, old]).length, 2);
+});
+
+test("the model a repository's files are a version of, as Hugging Face says", async () => {
+  const says = (base_model: unknown) => async () => ({ cardData: { base_model } });
+  assert.equal(await baseOf("a/M-GGUF", says(["meta/M"])), "meta/M");
+  assert.equal(await baseOf("a/M-GGUF", says("meta/M")), "meta/M");
+  assert.equal(await baseOf("a/M-GGUF", says(["x/1", "y/2"])), "a/M-GGUF"); // a merge
+  assert.equal(await baseOf("a/M-GGUF", says(undefined)), "a/M-GGUF");
+  assert.equal(await baseOf("a/M-GGUF", says("<b>")), "a/M-GGUF");
+  assert.equal(await baseOf(undefined, says("meta/M")), undefined);
+  assert.equal(
+    await baseOf("a/M-GGUF", async () => {
+      throw new Error("no answer");
+    }),
+    undefined,
+  );
+});
+
+test("a run's own page is one an older llamatop reads: without what it doesn't know", () => {
+  const dir = folder();
+  const full = kept("0123456789ab", (r) => {
+    r.base = "meta/Muse";
+    r.busy = 2;
+    Object.assign(r.build, { repo: "ann/valinor", tag: "v1.1.1", runtime: "ROCm 10.2.0" });
+  });
+  keep(full, dir);
+  assert.deepEqual(readRuns(dir), [full]);
+  const { id, by, issue, ...record } = plain(full);
+  assert.deepEqual(record.build, { ...RECORD.build, repo: "ann/valinor" });
+  assert.deepEqual(Object.keys(record).sort(), Object.keys(RECORD).sort());
 });
 
 test("the page loads its script and style, and has every element the script looks for", () => {

@@ -54,6 +54,13 @@
           </select></label
         >
         <label
+          >LoRA<select id="lora">
+            <option value="">With or without</option>
+            <option value="without">Without</option>
+            <option value="with">With one</option>
+          </select></label
+        >
+        <label
           >Fastest at<select id="sort">
             <option value="write">Writing an answer</option>
             <option value="edit">Rewriting a file</option>
@@ -61,8 +68,16 @@
             <option value="new">Newest first</option>
           </select></label
         >
+        <label
+          >Show<select id="view">
+            <option value="">Models, compared</option>
+            <option value="list">Every setup in a list</option>
+          </select></label
+        >
       </form>
       <p id="count" role="status">Reading the runs…</p>
+      <ul id="legend" aria-label="Colours"></ul>
+      <div id="models"></div>
       <ul id="list"></ul>
       <noscript><p>The list needs JavaScript. The runs themselves are files on GitHub.</p></noscript>
       <section>
@@ -77,6 +92,10 @@
           77-line file back with a small change (<b>rewrites</b>, where guessing from repeats helps). The
           same sampling for everyone, the least thinking the model allows, each part twice. It measures speed, not how good the answers are: a
           smaller quant can be faster and worse.
+        </p>
+        <p>
+          Every line names the exact build, by its tag or commit, with a link to its code when it's public. A build of
+          unknown source can't be made again by others. Runs measured while the computer was busy are marked.
         </p>
       </section>
     </main>

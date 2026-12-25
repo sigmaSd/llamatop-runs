@@ -24,7 +24,8 @@ export function median(values) {
 const tidy = (n) => (n < 10 ? Math.round(n * 100) / 100 : Math.round(n * 10) / 10);
 
 const sorted = (o) => Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1));
-/** What makes two runs the same: not the build's number or the computer around the card, which are in the details. */
+/** What makes two runs the same: not the build's commit or the computer around the card, which are in the details. What it
+ * computes with is: the same build is several times slower on an old ROCm. */
 const keyOf = (r) =>
   JSON.stringify([
     r.test,
@@ -36,8 +37,57 @@ const keyOf = (r) =>
     sorted(r.env),
     r.build.backend,
     r.build.repo ?? "",
+    r.build.runtime ?? "",
     cardsOf(r),
   ]);
+
+/** Measured while the computer did something else (llamatop's src/bench.ts BUSY): too low, maybe. */
+export const wasBusy = (r) => (r.busy ?? 0) >= 15;
+
+/** The exact build: its tag, else its commit. */
+export const versionOf = (r) => r.build.tag ?? (r.build.commit.slice(0, 9) || "unknown build");
+/** Where that build's code is; "" when nobody can get it. */
+export const sourceOf = (r) =>
+  r.build.repo && r.build.commit ? `https://github.com/${r.build.repo}/commit/${r.build.commit}` : "";
+/** The program that ran it, by its repository, and what it computes with. */
+export const engineOf = (r) =>
+  `${r.build.repo === "ggml-org/llama.cpp" ? "llama.cpp" : (r.build.repo ?? "Unknown source")} (${r.build.backend})`;
+/** The engines with a colour of their own, 1 to 5, in the order they first came: a new one changes nobody's. Those
+ * after, and builds of unknown source, share the grey (0). */
+export function engineColors(records) {
+  const colors = new Map();
+  for (const r of [...records].sort((a, b) => a.issue - b.issue)) {
+    const e = engineOf(r);
+    if (!colors.has(e)) colors.set(e, r.build.repo ? Math.max(0, ...colors.values()) + 1 : 0);
+  }
+  for (const [e, n] of colors) if (n > 5) colors.set(e, 0);
+  return colors;
+}
+
+/** Who made the file: its repository's owner. */
+export const makerOf = (r) => r.model.repo?.split("/")[0] ?? "";
+
+const bare = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+/** The lines by model, whatever the quant and whoever made it, then by card; the order they come in is kept. One whose
+ * model isn't known (a file from nowhere) goes by its title, with the model of that name if there's one. */
+export function byModel(groups) {
+  const names = new Map(groups.flatMap((g) => (g.run.base ? [[bare(g.run.base.split("/")[1]), g.run.base]] : [])));
+  const models = new Map();
+  for (const g of groups) {
+    const base = g.run.base ?? names.get(bare(g.run.model.title));
+    const key = base ?? g.run.model.title;
+    if (!models.has(key)) {
+      const [by, name] = base ? base.split("/") : ["", g.run.model.title || modelName(g.run)];
+      models.set(key, { name, by, cards: new Map(), most: { read: 0, write: 0, edit: 0 } });
+    }
+    const m = models.get(key);
+    const card = cardsOf(g.run).join(" + ");
+    if (!m.cards.has(card)) m.cards.set(card, []);
+    m.cards.get(card).push(g);
+    for (const part of ["read", "write", "edit"]) m.most[part] = Math.max(m.most[part], g[part]);
+  }
+  return [...models.values()];
+}
 
 /** The lines: each with its runs, newest first, and the middle of their figures. */
 export function group(records) {
@@ -77,6 +127,7 @@ const text = (g) => {
     r.model.quant,
     r.model.arch,
     r.model.repo ?? "",
+    r.base ?? "",
     r.draft?.file ?? "",
     ...r.loras.map((l) => l.file),
     r.vision ? "vision" : "",
@@ -84,6 +135,8 @@ const text = (g) => {
     ...g.runs.flatMap((x) => [x.by, x.computer.cpu, x.computer.os, ...x.computer.cards.map((c) => c.name)]),
     r.build.backend,
     r.build.repo ?? "",
+    r.build.runtime ?? "",
+    ...g.runs.flatMap((x) => [x.build.commit, x.build.tag ?? ""]),
     ...Object.entries(r.flags).map(([f, v]) => `${f} ${v}`),
   ]
     .join("\n")
@@ -97,13 +150,15 @@ const SORTS = {
   new: (a, b) => (a.run.at < b.run.at ? 1 : a.run.at > b.run.at ? -1 : b.run.issue - a.run.issue),
 };
 
-/** The lines that have every word of `q`, on `card`, taking at most `memory` GB of card memory, sorted. */
-export function pick(groups, { q = "", card = "", memory = 0, sort = "write" } = {}) {
+/** The lines that have every word of `q`, on `card`, taking at most `memory` GB of card memory, with a LoRA ("with"),
+ * without ("without") or either, sorted. */
+export function pick(groups, { q = "", card = "", memory = 0, lora = "", sort = "write" } = {}) {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   return groups
     .filter((g) => {
       if (card && !cardsOf(g.run).some((c) => c.replace(/^\d+× /, "") === card)) return false;
       if (memory && g.memory > memory * 1024) return false;
+      if (lora && (lora === "with") !== g.run.loras.length > 0) return false;
       const t = words.length ? text(g) : "";
       return words.every((w) => t.includes(w));
     })

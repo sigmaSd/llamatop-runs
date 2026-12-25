@@ -5,7 +5,8 @@
 import { execFileSync } from "node:child_process";
 import { appendFileSync, readFileSync } from "node:fs";
 import { SITE } from "../src/record.ts";
-import { type Issue, type Kept, take } from "../src/runs.ts";
+import { baseOf } from "../src/bases.ts";
+import { type Issue, keep, type Kept, take } from "../src/runs.ts";
 
 const { issue } = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH!, "utf8")) as { issue: Issue };
 const number = String(Number(issue.number));
@@ -16,6 +17,9 @@ const answer = (body: string) => run("gh", "issue", "comment", number, "--body",
 let kept: Kept | undefined;
 try {
   kept = take(issue, "runs");
+  // no answer: it's compared by its name until tools/bases.ts asks again
+  const base = await baseOf(kept.model.repo);
+  if (base) keep({ ...kept, base }, "runs");
 } catch (e) {
   const why = (e as Error).message.replace(/[`\r\n]+/g, " ");
   answer(`This run can't be added:\n\n\`${why}\`\n\nEdit the issue to correct it, and it's checked again.`);

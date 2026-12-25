@@ -76,5 +76,6 @@
       "tps": 167.1,
       "kept": 83
     }
-  }
+  },
+  "base": "Qwen/Qwen4-35B-A3B"
 }
