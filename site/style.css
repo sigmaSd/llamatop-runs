@@ -196,10 +196,6 @@ article h2 small {
 .head h3 {
   margin: 0;
 }
-.by {
-  margin: 10px 0 0;
-  border-bottom: 1px solid var(--line);
-}
 .bench {
   padding: 0;
   border: 0;

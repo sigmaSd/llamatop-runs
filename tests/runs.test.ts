@@ -7,7 +7,6 @@ import { type Issue, keep, plain, readRuns, recordIn, take } from "../src/runs.t
 import {
   byModel,
   cardsOf,
-  current,
   allBenches,
   command,
   engineColors,
@@ -202,27 +201,10 @@ test("a run on a busy computer: marked, and it counts only when there's nothing 
   assert.deepEqual(line(busy), ["busy", 20, 1]);
 });
 
-test("a setup shows its newest bench's runs, and one with only an older bench stays, after the others; or one bench's", () => {
-  const as = (test: number, edit: number) => (r: any) => {
-    r.test = test;
-    r.results.edit.tps = edit;
-  };
-  const shown = current([kept("a", as(1, 200)), kept("b", as(2, 90)), kept("c", as(2, 60))]);
-  assert.deepEqual(shown.map((r: any) => r.id), ["b", "c"]);
-  assert.deepEqual(group(shown).map((g: any) => g.edit), [75]); // the same settings: one line
-  assert.deepEqual(current([]), []);
-  const other = kept("d", (r) => {
-    as(1, 300)(r);
-    r.flags["-c"] = "4096";
-  });
-  const all = current([other, kept("a", as(1, 200)), kept("b", as(2, 90))]);
-  assert.deepEqual(all.map((r: any) => r.id), ["d", "b"]);
-  assert.deepEqual(allBenches([other, kept("b", as(2, 90)), kept("a", as(1, 200))]), [2, 1]);
-  const records = [other, kept("a", as(1, 200)), kept("b", as(2, 90))];
-  assert.deepEqual(current(records, 1).map((r: any) => r.id), ["d", "a"]); // one asked for: replaced ones too
-  assert.deepEqual(pick(group(all), { q: "bench v1" }).map((g: any) => g.run.id), ["d"]);
-  assert.deepEqual(byModel(group(all))[0].sections[0].lines.map((g: any) => g.run.id), ["b", "d"]);
-  assert.deepEqual(pick(group(all), { sort: "edit" }).map((g: any) => g.run.id), ["b", "d"]);
+test("the benches runs were measured with, newest first", () => {
+  const as = (test: number) => (r: any) => void (r.test = test);
+  assert.deepEqual(allBenches([kept("a", as(1)), kept("b", as(2)), kept("c", as(1))]), [2, 1]);
+  assert.deepEqual(allBenches([]), []);
 });
 
 test("a LoRA or not: a choice of its own", () => {

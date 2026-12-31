@@ -7,5 +7,5 @@
 - A record's new optional field goes out of `plain()` (src/runs.ts) too: an older llamatop refuses a field it doesn't know.
 - An issue is written by a stranger. Its text never goes into a workflow's `run:` line or a shell command, and a
   record's text only ever becomes text on the site (`textContent`), never markup.
-- The versions of the speed test are Bench V1, V2…, each described in `src/benches.ts`. Two don't compare: the site shows a
-  setup's newest one only (site/list.js current), under its name, and every run of a bench when that one is asked for.
+- The versions of the speed test are Bench V1, V2…, each described in `src/benches.ts`. Two don't compare, so the site
+  never shows two at the same time: the newest, or the one picked.

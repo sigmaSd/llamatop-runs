@@ -8,7 +8,6 @@ import {
   benchName,
   byModel,
   cardsOf,
-  current,
   command,
   engineColors,
   engineOf,
@@ -49,11 +48,12 @@ function asked() {
     sort: $("sort").value,
   };
 }
-/** The lines asked for. */
-const lines = () => pick(group(current(records, Number($("bench").value))), asked());
+/** The bench shown, and the lines asked for, all measured with it. */
+const bench = () => Number($("bench").value);
+const lines = () => pick(group(records.filter((r) => r.test === bench())), asked());
 function keepAddress() {
   const p = new URLSearchParams();
-  for (const f of fields) if ($(f).value && !(f === "sort" && $(f).value === "write")) p.set(f, $(f).value);
+  for (const f of fields) if ($(f).selectedIndex !== 0 && $(f).value) p.set(f, $(f).value);
   const q = p.toString();
   history.replaceState(null, "", `${location.pathname}${q ? `?${q}` : ""}${open ? `#run=${open}` : ""}`);
 }
@@ -229,10 +229,10 @@ function model(m) {
     h("h2", {}, m.name, m.by ? h("small", {}, ` by ${m.by}`) : null),
     m.sections.map(({ card, lines }) => [
       h("div", { class: "head" }, h("h3", {}, card), PARTS.map(([, what]) => h("small", {}, what))),
-      lines.map((g, i) => {
+      lines.map((g) => {
         const r = g.run;
         const others = new Set(g.runs.map(versionOf)).size - 1;
-        return [r.test === lines[i - 1]?.run.test ? null : h("p", { class: "by" }, benchLink(r.test)), h(
+        return h(
           "div",
           { class: isOpen(g) ? "setup open" : "setup", "data-run": r.id },
           h(
@@ -263,7 +263,7 @@ function model(m) {
             PARTS.map(([part, what]) => bar(g, part, what, m.most[part])),
           ),
           isOpen(g) ? details(g) : null,
-        )];
+        );
       }),
     ]),
   );
@@ -287,7 +287,7 @@ function line(g) {
         "span",
         { class: "what" },
         h("b", {}, modelName(r)),
-        h("small", {}, [benchName(r.test), cardsOf(r).join(" + "), engineOf(r), versionOf(r), ...extrasOf(r), g.trust === "busy" ? "not a clean run" : ""].filter(Boolean).join(" · ")),
+        h("small", {}, [cardsOf(r).join(" + "), engineOf(r), versionOf(r), ...extrasOf(r), g.trust === "busy" ? "not a clean run" : ""].filter(Boolean).join(" · ")),
       ),
       figure(g.write, "writes tok/s"),
       figure(g.edit, "rewrites tok/s"),
@@ -302,22 +302,24 @@ function line(g) {
 function show() {
   const list = lines();
   const models = $("view").value === "list" ? null : byModel(list);
-  $("count").textContent = list.length
-    ? `${models ? `${models.length} ${models.length > 1 ? "models" : "model"}, ` : ""}${list.length} ${list.length > 1 ? "setups" : "setup"}${models ? ". Tokens a second: longer is faster." : ""}`
-    : records.length
-      ? "Nothing measured like that yet. Fewer words, or another card?"
-      : "No runs yet.";
+  $("count").replaceChildren(
+    ...(records.length ? [benchLink(bench()), ": "] : []),
+    list.length
+      ? `${models ? `${models.length} ${models.length > 1 ? "models" : "model"}, ` : ""}${list.length} ${list.length > 1 ? "setups" : "setup"}${models ? ". Tokens a second: longer is faster." : ""}`
+      : records.length
+        ? "nothing measured like that yet. Fewer words, another card or an older bench?"
+        : "No runs yet.",
+  );
   $("models").replaceChildren(...(models ?? []).map(model));
   $("list").replaceChildren(...(models ? [] : list.map(line)));
 }
 
 function openFromAddress(scroll) {
   open = /^#run=([0-9a-f]{12})$/.exec(location.hash)?.[1] ?? "";
-  // a link to a run shows it whatever the search was, with its bench asked for when its setup has a newer one
+  // a link to a run shows it with its bench, whatever the search was
   const run = records.find((r) => r.id === open);
-  const hidden = () => run && !lines().some(isOpen);
-  if (hidden()) for (const f of ["q", "card", "memory", "lora", "bench"]) $(f).value = "";
-  if (hidden()) $("bench").value = String(run.test);
+  if (run) $("bench").value = String(run.test);
+  if (run && !lines().some(isOpen)) for (const f of ["q", "card", "memory", "lora"]) $(f).value = "";
   show();
   if (open && scroll) document.querySelector("li.open, .setup.open")?.scrollIntoView({ block: "center" });
 }
@@ -334,7 +336,12 @@ try {
   $("versions").replaceChildren(...benches.toReversed().map(describe));
   colors = engineColors(records);
   $("card").append(...allCards(records).map((c) => h("option", { value: c }, c)));
-  $("bench").append(...allBenches(records).map((v) => h("option", { value: v }, `V${v}`)));
+  $("bench").append(
+    ...allBenches(records).map((v) => {
+      const n = group(records.filter((r) => r.test === v)).length;
+      return h("option", { value: v }, `V${v} (${n} ${n > 1 ? "setups" : "setup"})`);
+    }),
+  );
   const p = new URLSearchParams(location.search);
   for (const f of fields) {
     if (!p.has(f)) continue;
