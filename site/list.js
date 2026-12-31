@@ -69,17 +69,20 @@ export function engineColors(records) {
 export const makerOf = (r) => r.model.repo?.split("/")[0] ?? "";
 
 const bare = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
-/** The version of the test (llamatop's src/bench.ts TEST) the page compares by: another's figures aren't quite the same. */
-export const newestTest = (records) => Math.max(1, ...records.map((r) => r.test));
-/** The runs the page shows: a setup's from the newest version of the test it was measured with. The others stay in runs/,
- * and at their own address for llamatop. */
-export const current = (records) => {
+/** What a version of the test is called, as in llamatop (src/benches.ts). */
+export const benchName = (version) => `Bench V${version}`;
+/** The benches runs were measured with, newest first, for the filter. */
+export const allBenches = (records) => [...new Set(records.map((r) => r.test))].sort((a, b) => b - a);
+/** The runs the page shows: every one measured with `bench`; with none asked, a setup's from the newest bench it was
+ * measured with. */
+export const current = (records, bench = 0) => {
+  if (bench) return records.filter((r) => r.test === bench);
   const newest = new Map();
   for (const r of records) newest.set(keyOf(r), Math.max(newest.get(keyOf(r)) ?? 0, r.test));
   return records.filter((r) => r.test === newest.get(keyOf(r)));
 };
 
-/** The lines by model, whatever the quant and whoever made it, then by card, those of an older test last; otherwise the
+/** The lines by model, whatever the quant and whoever made it, then by card, the newest bench first; otherwise the
  * order they come in is kept. One whose model isn't known (a file from nowhere) goes by its title, with the
  * model of that name if there's one. */
 export function byModel(groups) {
@@ -151,6 +154,7 @@ const text = (g) => {
     r.draft?.file ?? "",
     ...r.loras.map((l) => l.file),
     r.vision ? "vision" : "",
+    benchName(r.test),
     ...cardsOf(r),
     ...g.runs.flatMap((x) => [x.by, x.computer.cpu, x.computer.os, ...x.computer.cards.map((c) => c.name)]),
     r.build.backend,
@@ -171,7 +175,7 @@ const SORTS = {
 };
 
 /** The lines that have every word of `q`, on `card`, taking at most `memory` GB of card memory, with a LoRA ("with"),
- * without ("without") or either, sorted: by speed, those of an older test come last. */
+ * without ("without") or either, sorted: by speed, the newest bench first, since two benches don't compare. */
 export function pick(groups, { q = "", card = "", memory = 0, lora = "", sort = "write" } = {}) {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   return groups

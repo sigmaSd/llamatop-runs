@@ -61,6 +61,11 @@
           </select></label
         >
         <label
+          >Bench<select id="bench">
+            <option value="">Newest of each</option>
+          </select></label
+        >
+        <label
           >Fastest at<select id="sort">
             <option value="write">Writing an answer</option>
             <option value="edit">Rewriting a file</option>
@@ -85,18 +90,19 @@
           In llamatop, open a run, press <b>Measure</b>, then <b>Share</b>. You see exactly what's sent, and a GitHub
           form sends it.
         </p>
-        <h2>The test</h2>
+        <h2 id="benches">The benches</h2>
         <p>
-          It reads a long prompt of code (<b>reads</b>) and answers two or three questions about it (<b>writes</b>), then
-          writes two files of about 70 lines back, each with a small change (<b>rewrites</b>, where guessing from repeats
-          helps).
-          The same sampling for everyone, and the least thinking the model allows. It measures speed, not how good the
-          answers are: a smaller quant can be faster and worse.
+          llamatop measures every setup with the same test, its <b>bench</b>: it reads a long prompt of code
+          (<b>reads</b>), answers questions about it (<b>writes</b>) and writes files back with a small change
+          (<b>rewrites</b>, where guessing from repeats helps). The same sampling for everyone, and the least thinking the
+          model allows. It measures speed, not how good the answers are: a smaller quant can be faster and worse.
         </p>
         <p>
-          The test changed over time, and the speeds of two versions don't quite compare. Setups measured with an <b>older
-          test</b> say so and come last, until somebody measures them again.
+          When the test changes, its number goes up, and speeds of two benches <b>don't compare</b>. llamatop measures with
+          the newest one. A setup is shown with the newest bench it was measured with, unless you ask for another one.
         </p>
+        <div id="versions"></div>
+        <h2>How far to trust a speed</h2>
         <p>
           Every line names the exact build, by its tag or commit, with a link to its code when it's public. A build of
           unknown source can't be made again by others.

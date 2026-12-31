@@ -1,7 +1,7 @@
 # llamatop runs
 
 **What runs well on your card?** llama.cpp setups people measured with
-[llamatop](https://github.com/sigmaSd/llamatop), all with the same test: the model, its settings, the card, the speed.
+[llamatop](https://github.com/sigmaSd/llamatop), all with its own speed test: the model, its settings, the card, the speed.
 
 **[Search them](https://sigmasd.github.io/llamatop-runs/)**
 
@@ -12,7 +12,7 @@
 - **Whole setups**: the quant, the drafter, the flags and the llama.cpp build, not only a speed.
 - **Compare** every quant of a model on your card, whoever made it and whatever ran it, in one graph.
 - **Reproducible**: each run names its exact build, by tag or commit, with a link to its code.
-- **Search** by model, card, card memory or flag, fastest first at writing, rewriting a file, or reading.
+- **Search** by model, card, card memory, flag or bench, fastest first at writing, rewriting a file, or reading.
 - **Use one**: copy its link into llamatop (New → From a shared run) and it sets up the same run with your copy of the
   model.
 - **Add yours**: in llamatop, Measure a run, then Share. A form opens here with exactly what's sent; a bot checks it

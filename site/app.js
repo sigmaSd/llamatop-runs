@@ -1,9 +1,11 @@
-// The page: reads all.json, and shows the lines list.js works out. What's in a record was written by a stranger: it
+// The page: reads all.json and benches.json (src/benches.ts), and shows the lines list.js works out. What's in a record was written by a stranger: it
 // only ever becomes text (textContent), never markup. The search is in the address (?q=…&card=…), and an open run in its
 // end (#run=<id>), so both can be sent to someone.
 
 import {
+  allBenches,
   allCards,
+  benchName,
   byModel,
   cardsOf,
   current,
@@ -13,7 +15,6 @@ import {
   group,
   makerOf,
   modelName,
-  newestTest,
   pick,
   sourceOf,
   trustOf,
@@ -34,13 +35,11 @@ function h(tag, props, ...kids) {
 const link = (href, text) => h("a", { href, rel: "noopener" }, text);
 const gb = (mib) => `${(mib / 1024).toFixed(1)} GB`;
 
-let groups = [];
+let records = [];
 let colors = new Map();
-let newest = 1;
-let replaced = new Set();
 let open = "";
 
-const fields = ["q", "card", "memory", "lora", "sort", "view"];
+const fields = ["q", "card", "memory", "lora", "bench", "sort", "view"];
 function asked() {
   return {
     q: $("q").value,
@@ -50,6 +49,8 @@ function asked() {
     sort: $("sort").value,
   };
 }
+/** The lines asked for. */
+const lines = () => pick(group(current(records, Number($("bench").value))), asked());
 function keepAddress() {
   const p = new URLSearchParams();
   for (const f of fields) if ($(f).value && !(f === "sort" && $(f).value === "write")) p.set(f, $(f).value);
@@ -130,6 +131,7 @@ function details(g) {
       row("Model", ...hub(r.model), ` · ${(r.model.size / 1e9).toFixed(2)} GB`),
       r.draft ? row("Guesses with", ...hub(r.draft)) : [],
       r.loras.map((l) => row("LoRA", ...hub(l))),
+      row("Speed test", benchLink(r.test)),
       row("Context", `${r.context.toLocaleString("en-US")} tokens`),
       row("Memory", `${gb(r.memory.card)} on the card, ${gb(r.memory.host)} in the computer's`),
       r.vision ? row(
@@ -168,6 +170,22 @@ function extrasOf(r) {
 
 /** Its engine's colour: the bars', and the dot's beside the engine's name. */
 const colorOf = (r) => `c${colors.get(engineOf(r)) ?? 0}`;
+
+/** A bench's name, that goes to what it measures. Not a link: the address keeps the open run. */
+const benchLink = (version) =>
+  h("button", { type: "button", class: "bench", title: "What it measures", onclick: () => $("benches").scrollIntoView({ behavior: "smooth" }) }, benchName(version));
+
+/** What each bench measures. */
+function describe(b) {
+  return h(
+    "div",
+    { class: "version" },
+    h("h3", {}, benchName(b.version), h("small", {}, ` since llamatop ${b.since}, ${b.date}`)),
+    h("p", {}, b.why),
+    h("dl", {}, row("Reads", b.read), row("Writes", b.write), row("Rewrites", b.edit)),
+    h("p", {}, link(`https://github.com/sigmaSd/llamatop/blob/v${b.since}/src/bench.ts`, "Its exact code")),
+  );
+}
 
 /** What's said of a line whose figures may be off. */
 const doubt = (g) =>
@@ -211,10 +229,10 @@ function model(m) {
     h("h2", {}, m.name, m.by ? h("small", {}, ` by ${m.by}`) : null),
     m.sections.map(({ card, lines }) => [
       h("div", { class: "head" }, h("h3", {}, card), PARTS.map(([, what]) => h("small", {}, what))),
-      lines.map((g) => {
+      lines.map((g, i) => {
         const r = g.run;
         const others = new Set(g.runs.map(versionOf)).size - 1;
-        return h(
+        return [r.test === lines[i - 1]?.run.test ? null : h("p", { class: "by" }, benchLink(r.test)), h(
           "div",
           { class: isOpen(g) ? "setup open" : "setup", "data-run": r.id },
           h(
@@ -240,13 +258,12 @@ function model(m) {
                 ` · ${r.build.runtime ?? r.build.backend}`,
               ),
               h("small", {}, extrasOf(r).join(" · ")),
-              r.test < newest ? h("small", {}, "Older test") : null,
               doubt(g) ? h("small", {}, doubt(g)) : null,
             ),
             PARTS.map(([part, what]) => bar(g, part, what, m.most[part])),
           ),
           isOpen(g) ? details(g) : null,
-        );
+        )];
       }),
     ]),
   );
@@ -270,7 +287,7 @@ function line(g) {
         "span",
         { class: "what" },
         h("b", {}, modelName(r)),
-        h("small", {}, [cardsOf(r).join(" + "), engineOf(r), versionOf(r), ...extrasOf(r), r.test < newest ? "older test" : "", g.trust === "busy" ? "not a clean run" : ""].filter(Boolean).join(" · ")),
+        h("small", {}, [benchName(r.test), cardsOf(r).join(" + "), engineOf(r), versionOf(r), ...extrasOf(r), g.trust === "busy" ? "not a clean run" : ""].filter(Boolean).join(" · ")),
       ),
       figure(g.write, "writes tok/s"),
       figure(g.edit, "rewrites tok/s"),
@@ -283,37 +300,41 @@ function line(g) {
 }
 
 function show() {
-  const list = pick(groups, asked());
+  const list = lines();
   const models = $("view").value === "list" ? null : byModel(list);
   $("count").textContent = list.length
     ? `${models ? `${models.length} ${models.length > 1 ? "models" : "model"}, ` : ""}${list.length} ${list.length > 1 ? "setups" : "setup"}${models ? ". Tokens a second: longer is faster." : ""}`
-    : groups.length
+    : records.length
       ? "Nothing measured like that yet. Fewer words, or another card?"
       : "No runs yet.";
-  if (replaced.has(open)) $("count").textContent = `The run you opened was measured again since with a newer test, so it isn't here. ${$("count").textContent}`;
   $("models").replaceChildren(...(models ?? []).map(model));
   $("list").replaceChildren(...(models ? [] : list.map(line)));
 }
 
 function openFromAddress(scroll) {
   open = /^#run=([0-9a-f]{12})$/.exec(location.hash)?.[1] ?? "";
-  // a link to a run shows it whatever the search was
-  if (open && !pick(groups, asked()).some((g) => g.runs.some((r) => r.id === open)))
-    for (const f of ["q", "card", "memory", "lora"]) $(f).value = "";
+  // a link to a run shows it whatever the search was, with its bench asked for when its setup has a newer one
+  const run = records.find((r) => r.id === open);
+  const hidden = () => run && !lines().some(isOpen);
+  if (hidden()) for (const f of ["q", "card", "memory", "lora", "bench"]) $(f).value = "";
+  if (hidden()) $("bench").value = String(run.test);
   show();
   if (open && scroll) document.querySelector("li.open, .setup.open")?.scrollIntoView({ block: "center" });
 }
 
 try {
-  const answer = await fetch("all.json", { cache: "no-cache" });
-  if (!answer.ok) throw new Error(`the site answered ${answer.status}`);
-  const records = await answer.json();
-  const shown = current(records);
-  groups = group(shown);
-  newest = newestTest(records);
-  replaced = new Set(records.filter((r) => !shown.includes(r)).map((r) => r.id));
+  const [runs, benches] = await Promise.all(
+    ["all.json", "benches.json"].map(async (file) => {
+      const answer = await fetch(file, { cache: "no-cache" });
+      if (!answer.ok) throw new Error(`the site answered ${answer.status}`);
+      return answer.json();
+    }),
+  );
+  records = runs;
+  $("versions").replaceChildren(...benches.toReversed().map(describe));
   colors = engineColors(records);
-  $("card").append(...allCards(shown).map((c) => h("option", { value: c }, c)));
+  $("card").append(...allCards(records).map((c) => h("option", { value: c }, c)));
+  $("bench").append(...allBenches(records).map((v) => h("option", { value: v }, `V${v}`)));
   const p = new URLSearchParams(location.search);
   for (const f of fields) {
     if (!p.has(f)) continue;
