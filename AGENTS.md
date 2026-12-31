@@ -7,5 +7,5 @@
 - A record's new optional field goes out of `plain()` (src/runs.ts) too: an older llamatop refuses a field it doesn't know.
 - An issue is written by a stranger. Its text never goes into a workflow's `run:` line or a shell command, and a
   record's text only ever becomes text on the site (`textContent`), never markup.
-- A new version of the speed test (llamatop's src/bench.ts `TEST`) doesn't compare with the old one: the site keeps
-  them apart (site/list.js keyOf).
+- A new version of the speed test (llamatop's src/bench.ts `TEST`) doesn't compare with the old one: the site shows
+  a setup's newest one only (site/list.js current), and marks those of an older test.

@@ -10,13 +10,13 @@
     <title>llamatop runs: llama.cpp settings, measured on people's cards</title>
     <meta
       name="description"
-      content="Find the llama.cpp settings that run a model fastest on your graphics card: whole setups, drafter included, measured with the same test."
+      content="Find the llama.cpp settings that run a model fastest on your graphics card: whole setups, drafter included, measured on people's own cards."
     />
     <link rel="icon" href="icon.svg" />
     <link rel="stylesheet" href="style.css" />
     <script type="module" src="app.js"></script>
     <meta property="og:title" content="llamatop runs" />
-    <meta property="og:description" content="llama.cpp settings, measured on people's own cards with the same test." />
+    <meta property="og:description" content="llama.cpp settings, measured on people's own cards." />
   </head>
   <body>
     <header>
@@ -29,7 +29,7 @@
     <main>
       <h1>What runs well on your card?</h1>
       <p class="lead">
-        llama.cpp setups people measured with llamatop, all with the same test. Open one to see its settings, or to use
+        llama.cpp setups people measured with llamatop. Open one to see its settings, or to use
         them.
       </p>
       <form id="search" role="search">
@@ -94,8 +94,8 @@
           answers are: a smaller quant can be faster and worse.
         </p>
         <p>
-          When the test changes, the speeds don't compare any more: only runs of the newest test are here. A setup comes
-          back once somebody measures it again.
+          The test changed over time, and the speeds of two versions don't quite compare. Setups measured with an <b>older
+          test</b> say so and come last, until somebody measures them again.
         </p>
         <p>
           Every line names the exact build, by its tag or commit, with a link to its code when it's public. A build of

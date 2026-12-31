@@ -13,6 +13,7 @@ import {
   group,
   makerOf,
   modelName,
+  newestTest,
   pick,
   sourceOf,
   trustOf,
@@ -35,7 +36,8 @@ const gb = (mib) => `${(mib / 1024).toFixed(1)} GB`;
 
 let groups = [];
 let colors = new Map();
-let older = new Set();
+let newest = 1;
+let replaced = new Set();
 let open = "";
 
 const fields = ["q", "card", "memory", "lora", "sort", "view"];
@@ -238,6 +240,7 @@ function model(m) {
                 ` · ${r.build.runtime ?? r.build.backend}`,
               ),
               h("small", {}, extrasOf(r).join(" · ")),
+              r.test < newest ? h("small", {}, "Older test") : null,
               doubt(g) ? h("small", {}, doubt(g)) : null,
             ),
             PARTS.map(([part, what]) => bar(g, part, what, m.most[part])),
@@ -267,7 +270,7 @@ function line(g) {
         "span",
         { class: "what" },
         h("b", {}, modelName(r)),
-        h("small", {}, [cardsOf(r).join(" + "), engineOf(r), versionOf(r), ...extrasOf(r), g.trust === "busy" ? "not a clean run" : ""].filter(Boolean).join(" · ")),
+        h("small", {}, [cardsOf(r).join(" + "), engineOf(r), versionOf(r), ...extrasOf(r), r.test < newest ? "older test" : "", g.trust === "busy" ? "not a clean run" : ""].filter(Boolean).join(" · ")),
       ),
       figure(g.write, "writes tok/s"),
       figure(g.edit, "rewrites tok/s"),
@@ -287,7 +290,7 @@ function show() {
     : groups.length
       ? "Nothing measured like that yet. Fewer words, or another card?"
       : "No runs yet.";
-  if (older.has(open)) $("count").textContent = `The run you opened was measured with an older test, so it isn't here. ${$("count").textContent}`;
+  if (replaced.has(open)) $("count").textContent = `The run you opened was measured again since with a newer test, so it isn't here. ${$("count").textContent}`;
   $("models").replaceChildren(...(models ?? []).map(model));
   $("list").replaceChildren(...(models ? [] : list.map(line)));
 }
@@ -307,7 +310,8 @@ try {
   const records = await answer.json();
   const shown = current(records);
   groups = group(shown);
-  older = new Set(records.filter((r) => !shown.includes(r)).map((r) => r.id));
+  newest = newestTest(records);
+  replaced = new Set(records.filter((r) => !shown.includes(r)).map((r) => r.id));
   colors = engineColors(records);
   $("card").append(...allCards(shown).map((c) => h("option", { value: c }, c)));
   const p = new URLSearchParams(location.search);

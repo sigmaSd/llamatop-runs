@@ -8,6 +8,7 @@ import {
   byModel,
   cardsOf,
   current,
+  newestTest,
   command,
   engineColors,
   engineOf,
@@ -201,7 +202,7 @@ test("a run on a busy computer: marked, and it counts only when there's nothing 
   assert.deepEqual(line(busy), ["busy", 20, 1]);
 });
 
-test("only the newest test's runs are shown: another's figures don't compare", () => {
+test("a setup shows its newest test's runs; one measured only with an older test stays, after the others", () => {
   const as = (test: number, edit: number) => (r: any) => {
     r.test = test;
     r.results.edit.tps = edit;
@@ -210,6 +211,15 @@ test("only the newest test's runs are shown: another's figures don't compare", (
   assert.deepEqual(shown.map((r: any) => r.id), ["b", "c"]);
   assert.deepEqual(group(shown).map((g: any) => g.edit), [75]); // the same settings: one line
   assert.deepEqual(current([]), []);
+  const other = kept("d", (r) => {
+    as(1, 300)(r);
+    r.flags["-c"] = "4096";
+  });
+  const all = current([other, kept("a", as(1, 200)), kept("b", as(2, 90))]);
+  assert.deepEqual(all.map((r: any) => r.id), ["d", "b"]);
+  assert.equal(newestTest(all), 2);
+  assert.deepEqual(byModel(group(all))[0].sections[0].lines.map((g: any) => g.run.id), ["b", "d"]);
+  assert.deepEqual(pick(group(all), { sort: "edit" }).map((g: any) => g.run.id), ["b", "d"]);
 });
 
 test("a LoRA or not: a choice of its own", () => {

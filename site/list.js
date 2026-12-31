@@ -69,15 +69,19 @@ export function engineColors(records) {
 export const makerOf = (r) => r.model.repo?.split("/")[0] ?? "";
 
 const bare = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
-/** The runs the page shows: those of the newest version of the test (llamatop's src/bench.ts TEST) somebody shared, since
- * another version's figures don't compare. The older ones stay in runs/, and at their own address for llamatop. */
+/** The version of the test (llamatop's src/bench.ts TEST) the page compares by: another's figures aren't quite the same. */
+export const newestTest = (records) => Math.max(1, ...records.map((r) => r.test));
+/** The runs the page shows: a setup's from the newest version of the test it was measured with. The others stay in runs/,
+ * and at their own address for llamatop. */
 export const current = (records) => {
-  const newest = Math.max(...records.map((r) => r.test));
-  return records.filter((r) => r.test === newest);
+  const newest = new Map();
+  for (const r of records) newest.set(keyOf(r), Math.max(newest.get(keyOf(r)) ?? 0, r.test));
+  return records.filter((r) => r.test === newest.get(keyOf(r)));
 };
 
-/** The lines by model, whatever the quant and whoever made it, then by card; otherwise the order they come in is kept. One
- * whose model isn't known (a file from nowhere) goes by its title, with the model of that name if there's one. */
+/** The lines by model, whatever the quant and whoever made it, then by card, those of an older test last; otherwise the
+ * order they come in is kept. One whose model isn't known (a file from nowhere) goes by its title, with the
+ * model of that name if there's one. */
 export function byModel(groups) {
   const names = new Map(groups.flatMap((g) => (g.run.base ? [[bare(g.run.base.split("/")[1]), g.run.base]] : [])));
   const models = new Map();
@@ -95,6 +99,7 @@ export function byModel(groups) {
   }
   return [...models.values()].map(({ sections, ...m }) => {
     const list = [...sections.values()];
+    for (const s of list) s.lines.sort((a, b) => b.run.test - a.run.test);
     const longest = (part) => Math.max(...list.flatMap((s) => s.lines.map((g) => g[part])));
     return { ...m, sections: list, most: { read: longest("read"), write: longest("write"), edit: longest("edit") } };
   });
@@ -166,7 +171,7 @@ const SORTS = {
 };
 
 /** The lines that have every word of `q`, on `card`, taking at most `memory` GB of card memory, with a LoRA ("with"),
- * without ("without") or either, sorted. */
+ * without ("without") or either, sorted: by speed, those of an older test come last. */
 export function pick(groups, { q = "", card = "", memory = 0, lora = "", sort = "write" } = {}) {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   return groups
@@ -177,7 +182,8 @@ export function pick(groups, { q = "", card = "", memory = 0, lora = "", sort = 
       const t = words.length ? text(g) : "";
       return words.every((w) => t.includes(w));
     })
-    .sort(SORTS[Object.hasOwn(SORTS, sort) ? sort : "write"]);
+    .sort(SORTS[Object.hasOwn(SORTS, sort) ? sort : "write"])
+    .sort((a, b) => (sort === "new" ? 0 : b.run.test - a.run.test));
 }
 
 /** Every card in the records, for the filter. */
